@@ -2,7 +2,7 @@
 
 ## 1. 文書情報
 
-- ステータス: モックアップ版（v0.1）
+- ステータス: DB基盤実装版（v0.2）
 - 対象: 学校向け欠席管理
 - 判定期間: ユーザーごとに設定する訓練期間
 - タイムゾーン: Asia/Tokyo
@@ -260,7 +260,7 @@ Supabase Authは使わず、独自の通常テーブルを使用する。ただ�
 
 ## 12. データモデル
 
-### `users`
+### `app_users`
 
 | 列 | 型 | 説明 |
 | --- | --- | --- |
@@ -275,7 +275,7 @@ Supabase Authは使わず、独自の通常テーブルを使用する。ただ�
 | created_at | timestamptz | 作成日時 |
 | updated_at | timestamptz | 更新日時 |
 
-### `courses`
+### `training_courses`
 
 | 列 | 型 | 説明 |
 | --- | --- | --- |
@@ -294,8 +294,8 @@ Supabase Authは使わず、独自の通常テーブルを使用する。ただ�
 | 列 | 型 | 説明 |
 | --- | --- | --- |
 | id | uuid | 主キー |
-| user_id | uuid | users.id |
-| course_id | uuid | courses.id |
+| user_id | uuid | app_users.id |
+| course_id | uuid | training_courses.id |
 | course_name_snapshot | text | 登録時のコース名 |
 | duration_months | integer | 訓練期間の月数 |
 | start_date | date | 訓練開始日 |
@@ -305,12 +305,12 @@ Supabase Authは使わず、独自の通常テーブルを使用する。ただ�
 | created_at | timestamptz | 作成日時 |
 | updated_at | timestamptz | 更新日時 |
 
-### `sessions`
+### `app_sessions`
 
 | 列 | 型 | 説明 |
 | --- | --- | --- |
 | id | uuid | 主キー |
-| user_id | uuid | users.id |
+| user_id | uuid | app_users.id |
 | token_hash | text unique | セッショントークンのハッシュ |
 | expires_at | timestamptz | 有効期限 |
 | last_seen_at | timestamptz | 最終利用日時 |
@@ -327,13 +327,13 @@ Supabase Authは使わず、独自の通常テーブルを使用する。ただ�
 | user_id | uuid | 届出者 |
 | training_enrollment_id | uuid | 対象の訓練登録 |
 | attendance_date | date | 対象日 |
-| type | text | absent / late / early_leave / public |
+| report_type | text | absent / late / early_leave / public_absence |
 | reason | text | 理由 |
 | note | text nullable | 備考 |
 | status | text | 届出状態 |
-| equivalent_absence_days | numeric | サーバー計算済み欠席日数 |
 | submitted_at | timestamptz | 提出日時 |
 | created_at | timestamptz | 作成日時 |
+| updated_at | timestamptz | 更新日時 |
 
 ### `attendance_report_periods`
 
@@ -352,6 +352,22 @@ Supabase Authは使わず、独自の通常テーブルを使用する。ただ�
 ### `audit_logs`
 
 管理者操作、ログイン、ログアウト、失敗した認可を記録する。機密情報、パスワード、セッショントークンは記録しない。
+
+### 集計ビュー
+
+- `attendance_daily_totals`: 同一ユーザー・訓練登録・対象日の重複しない時限を集約し、1〜3時限を0.5日、4〜6時限を1.0日へ換算する
+- `training_absence_summary`: 訓練登録単位の実欠席、切り上げ後の判定用欠席、残り日数、退校ライン到達状態を返す
+
+### Supabase実装状況
+
+- プロジェクト: `attendance-management`
+- プロジェクト参照ID: `kdczgdvifdrjgnswykhy`
+- テーブル: 8件
+- 集計ビュー: 2件
+- 8テーブルすべてでRow Level Securityを有効化
+- `anon` / `authenticated`には直接権限を付与しない
+- `service_role`相当の秘密鍵はサーバー環境変数だけで使用する
+- 初期コースとして「Web制作実践コース / 3か月 / 上限11日」を登録
 
 ## 13. セキュリティ
 
@@ -419,16 +435,15 @@ Supabase Authは使わず、独自の通常テーブルを使用する。ただ�
 - ログアウトからログイン画面への遷移
 - レスポンシブ表示
 
-モックのデータは固定であり、Supabase接続、実認証、永続化、サーバー認可は未実装。
+画面データはまだ固定。Supabaseプロジェクト、初期スキーマ、RLS、集計ビュー、サーバー専用接続ヘルパーまで実装済み。実認証、Server Actions、永続化された画面データ、サーバー認可は次段階で実装する。
 
 ## 18. 次の実装段階
 
-1. Supabaseスキーマとマイグレーション
-2. 独自認証・セッション管理
-3. 認可共通関数
-4. 生徒向けServer Actions
-5. 管理者向けServer Actions
-6. コース・訓練登録管理
-7. モックをNext.jsコンポーネントへ移植
-8. 単体・統合・E2Eテスト
-9. 本番環境変数と監視設定
+1. 独自認証・セッション管理
+2. 認可共通関数
+3. 生徒向けServer Actions
+4. 管理者向けServer Actions
+5. コース・訓練登録管理
+6. モックをNext.jsコンポーネントへ移植
+7. 単体・統合・E2Eテスト
+8. 本番環境変数と監視設定
