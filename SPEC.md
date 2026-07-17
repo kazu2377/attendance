@@ -4,7 +4,7 @@
 
 - ステータス: モックアップ版（v0.1）
 - 対象: 学校向け欠席管理
-- 想定年度: 4月1日〜翌年3月31日
+- 判定期間: ユーザーごとに設定する訓練期間
 - タイムゾーン: Asia/Tokyo
 - 技術構成: Next.js + Supabase PostgreSQL
 - UI基準: 添付の Coinbase-design-analysis を業務システム向けに適用
@@ -35,6 +35,7 @@
 - 届出の修正・取消
 - 公欠の確認
 - 欠席上限の個別設定
+- コース名、訓練期間、開始日、終了日の個別設定
 - 退校ライン到達者の確認
 - 操作履歴の閲覧
 
@@ -42,26 +43,27 @@
 
 ### 4.1 基本単位
 
-- 1日 = 6時限
-- 欠席1時限 = 1欠席時限 = 1/6日
-- 遅刻1回 = 0.5欠席時限 = 1/12日
-- 早退1回 = 0.5欠席時限 = 1/12日
-- 公欠 = 0欠席時限
-- 初期値として上記を使用し、換算値は管理設定で変更可能にする
+- 通常の訓練日は1日6時限
+- 欠席は1時限でも0.5日として計算
+- 欠席2時限 = 1.0日
+- 遅刻または早退で1時限に影響した場合も0.5日として計算
+- 公欠 = 0日
+- 同じ時限に複数の区分を重複加算しない
 
 ### 4.2 実欠席日数
 
 ```text
-実欠席日数 = 欠席相当時限数の合計 ÷ 6
+実欠席日数 = 欠席対象時限数の合計 × 0.5
 ```
 
-表示は小数第2位までとし、内部では丸めずに保持する。
+表示および内部値は0.5日単位で保持する。
 
 例:
 
-- 3時限欠席 = 3 ÷ 6 = 0.5日
-- 1時限欠席 = 1 ÷ 6 = 約0.17日
-- 遅刻1回 = 0.5 ÷ 6 = 約0.08日
+- 1時限欠席 = 0.5日
+- 2時限欠席 = 1.0日
+- 3時限欠席 = 1.5日
+- 1時限に影響する遅刻または早退 = 0.5日
 
 ### 4.3 判定用欠席日数
 
@@ -74,7 +76,7 @@
 例:
 
 - 実欠席 8.0日 → 判定用 8日
-- 実欠席 8.01日 → 判定用 9日
+- 実欠席 8.5日 → 判定用 9日
 - 実欠席 10.5日 → 判定用 11日
 
 ### 4.4 退校ライン
@@ -83,21 +85,23 @@
 退校ライン到達 = 判定用欠席日数 >= 欠席上限日数
 ```
 
-- 標準欠席上限は11日
-- 実欠席10.01〜11.00日は判定用11日となり、退校ライン到達
+- 欠席上限は管理者がユーザーの訓練条件ごとに設定する
+- 例: Web制作実践コース、3か月、上限11日
+- コースの標準上限を初期値として利用できるが、ユーザーごとの上書きを可能にする
+- 実欠席10.5〜11.0日は判定用11日となり、退校ライン到達
 - システムは「退校ライン到達」を自動判定する
 - 法的・校務上の最終処分は自動確定せず、管理者が確認して別途決定する
-- 残り日数は `上限日数 - 実欠席日数` として表示する
+- 残り日数は `訓練条件の上限日数 - 実欠席日数` として表示する
 - 画面では実欠席・判定用欠席・残り時限を同時に表示し、誤解を防ぐ
 
 ## 5. 届出区分
 
 | 区分 | 入力 | 欠席換算 | 管理者確認 |
 | --- | --- | ---: | --- |
-| 欠席 | 日付、対象時限、理由、備考 | 1時限 | 不要 |
-| 遅刻 | 日付、対象時限、理由、備考 | 0.5時限 | 不要 |
-| 早退 | 日付、対象時限、理由、備考 | 0.5時限 | 不要 |
-| 公欠 | 日付、対象時限、理由、備考 | 0時限 | 必要 |
+| 欠席 | 日付、対象時限、理由、備考 | 1時限につき0.5日 | 不要 |
+| 遅刻 | 日付、影響した時限、理由、備考 | 1時限につき0.5日 | 不要 |
+| 早退 | 日付、影響した時限、理由、備考 | 1時限につき0.5日 | 不要 |
+| 公欠 | 日付、対象時限、理由、備考 | 0日 | 必要 |
 
 公欠が管理者に却下された場合は、通常欠席へ変更できる。変更は管理者のみが行う。
 
@@ -128,6 +132,8 @@
 - 実欠席日数
 - 判定用欠席日数
 - 上限日数
+- コース名
+- 訓練期間
 - 残り日数・残り時限
 - 退校ラインの状態
 - 最近の届出
@@ -171,6 +177,8 @@
 - 届出取消
 - 公欠確認
 - ユーザー登録・利用停止
+- コース名、訓練期間、開始日、終了日の設定
+- ユーザーごとの欠席上限設定
 
 ## 8. 認証
 
@@ -239,7 +247,8 @@ Supabase Authは使わず、独自の通常テーブルを使用する。ただ�
 - `confirmPublicAbsenceAction(reportId)`
 - `createUserAction(input)`
 - `suspendUserAction(userId, reason)`
-- `updateAbsenceLimitAction(userId, limit)`
+- `createCourseAction(input)`
+- `setTrainingEnrollmentAction(userId, input)`
 
 ## 12. データモデル
 
@@ -252,10 +261,39 @@ Supabase Authは使わず、独自の通常テーブルを使用する。ただ�
 | password_hash | text | Argon2idハッシュ |
 | display_name | text | 氏名 |
 | role | text | student / admin |
-| absence_limit_days | numeric | 標準11日 |
 | status | text | active / suspended / graduated / withdrawn |
 | failed_login_count | integer | 連続失敗回数 |
 | locked_until | timestamptz nullable | ロック期限 |
+| created_at | timestamptz | 作成日時 |
+| updated_at | timestamptz | 更新日時 |
+
+### `courses`
+
+| 列 | 型 | 説明 |
+| --- | --- | --- |
+| id | uuid | 主キー |
+| name | text | コース名 |
+| default_duration_months | integer | 標準訓練月数 |
+| default_absence_limit_days | numeric | 標準欠席上限 |
+| active | boolean | 利用可否 |
+| created_at | timestamptz | 作成日時 |
+| updated_at | timestamptz | 更新日時 |
+
+### `training_enrollments`
+
+ユーザーの欠席集計と判定は、年度ではなくこの訓練登録単位で行う。
+
+| 列 | 型 | 説明 |
+| --- | --- | --- |
+| id | uuid | 主キー |
+| user_id | uuid | users.id |
+| course_id | uuid | courses.id |
+| course_name_snapshot | text | 登録時のコース名 |
+| duration_months | integer | 訓練期間の月数 |
+| start_date | date | 訓練開始日 |
+| end_date | date | 訓練終了日 |
+| absence_limit_days | numeric | このユーザーの上限日数 |
+| status | text | scheduled / active / completed / cancelled |
 | created_at | timestamptz | 作成日時 |
 | updated_at | timestamptz | 更新日時 |
 
@@ -279,12 +317,13 @@ Supabase Authは使わず、独自の通常テーブルを使用する。ただ�
 | --- | --- | --- |
 | id | uuid | 主キー |
 | user_id | uuid | 届出者 |
+| training_enrollment_id | uuid | 対象の訓練登録 |
 | attendance_date | date | 対象日 |
 | type | text | absent / late / early_leave / public |
 | reason | text | 理由 |
 | note | text nullable | 備考 |
 | status | text | 届出状態 |
-| equivalent_periods | numeric | サーバー計算済み欠席相当時限 |
+| equivalent_absence_days | numeric | サーバー計算済み欠席日数 |
 | submitted_at | timestamptz | 提出日時 |
 | created_at | timestamptz | 作成日時 |
 
@@ -368,6 +407,7 @@ Supabase Authは使わず、独自の通常テーブルを使用する。ただ�
 - 提出確認ダイアログ
 - 履歴検索・区分絞り込み
 - 管理画面
+- ユーザー別のコース・訓練期間・上限設定
 - ログアウトからログイン画面への遷移
 - レスポンシブ表示
 
@@ -380,6 +420,7 @@ Supabase Authは使わず、独自の通常テーブルを使用する。ただ�
 3. 認可共通関数
 4. 生徒向けServer Actions
 5. 管理者向けServer Actions
-6. モックをNext.jsコンポーネントへ移植
-7. 単体・統合・E2Eテスト
-8. 本番環境変数と監視設定
+6. コース・訓練登録管理
+7. モックをNext.jsコンポーネントへ移植
+8. 単体・統合・E2Eテスト
+9. 本番環境変数と監視設定

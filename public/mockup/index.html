@@ -104,7 +104,7 @@
             <div class="hero-inner">
               <div class="hero-copy">
                 <div class="hero-topline">
-                  <span class="eyebrow eyebrow-dark">2026年度・出席状況</span>
+                  <span class="eyebrow eyebrow-dark">Web制作実践コース・3か月</span>
                   <span class="status-badge status-safe"><i></i> 出席継続中</span>
                 </div>
                 <h1>退校ラインまで、<br /><strong>あと2.5日</strong></h1>
@@ -122,9 +122,9 @@
 
               <div class="status-stack" aria-label="欠席状況の概要">
                 <article class="status-card status-card-back">
-                  <span class="card-label">年間上限</span>
+                  <span class="card-label">訓練期間の上限</span>
                   <strong class="number">11日</strong>
-                  <small>66時限相当</small>
+                  <small>22時限相当</small>
                 </article>
                 <article class="status-card">
                   <div class="card-title-row">
@@ -143,7 +143,7 @@
                     <i style="width: 77.27%"></i>
                   </div>
                   <div class="progress-labels">
-                    <span>51 / 66時限</span><span>77%</span>
+                    <span>17 / 22時限</span><span>77%</span>
                   </div>
                   <div class="calculation-note">
                     <span>判定用</span>
@@ -174,7 +174,7 @@
                   <div class="metric-icon">欠</div>
                   <span>実欠席</span>
                   <strong class="number">8.5<span>日</span></strong>
-                  <small>51時限相当</small>
+                  <small>17時限相当</small>
                 </article>
                 <article class="metric-card">
                   <div class="metric-icon">判</div>
@@ -186,7 +186,7 @@
                   <div class="metric-icon">残</div>
                   <span>残り</span>
                   <strong class="number number-blue">2.5<span>日</span></strong>
-                  <small>15時限相当</small>
+                  <small>5時限相当</small>
                 </article>
               </div>
             </div>
@@ -210,17 +210,17 @@
                     <tbody id="recentRows">
                       <tr>
                         <td><strong>7月14日（火）</strong><small>体調不良</small></td>
-                        <td>欠席</td><td class="number">1–3限</td><td class="number">0.5日</td>
+                        <td>欠席</td><td class="number">1–3限</td><td class="number">1.5日</td>
                         <td><span class="badge">受付済み</span></td>
                       </tr>
                       <tr>
                         <td><strong>7月3日（金）</strong><small>通院</small></td>
-                        <td>遅刻</td><td class="number">1限</td><td class="number">0.08日</td>
+                        <td>遅刻</td><td class="number">1限</td><td class="number">0.5日</td>
                         <td><span class="badge">受付済み</span></td>
                       </tr>
                       <tr>
                         <td><strong>6月26日（金）</strong><small>家庭事情</small></td>
-                        <td>早退</td><td class="number">5–6限</td><td class="number">0.17日</td>
+                        <td>早退</td><td class="number">5–6限</td><td class="number">1.0日</td>
                         <td><span class="badge badge-muted">管理者修正</span></td>
                       </tr>
                     </tbody>
@@ -229,7 +229,7 @@
               </div>
               <p class="rule-note">
                 <span aria-hidden="true">i</span>
-                実欠席は時限単位で積み上げます。退校判定では合計日数の小数点以下をすべて切り上げます。
+                1時限でも休むと0.5日として積み上げます。退校判定では合計日数の小数点以下をすべて切り上げます。
               </p>
             </div>
           </div>
@@ -244,7 +244,7 @@
                 <p>日付、区分、対象時限を選択してください。提出後は本人による変更・取消はできません。</p>
               </div>
               <div class="page-hero-number">
-                <span>現在の残り</span><strong class="number">2.5日</strong><small>15時限相当</small>
+                <span>現在の残り</span><strong class="number">2.5日</strong><small>5時限相当</small>
               </div>
             </div>
           </div>
@@ -272,7 +272,7 @@
                   <span class="step-number">02</span>
                   <div class="form-section-content">
                     <h2>対象時限を選択</h2>
-                    <p>複数選択できます。欠席は1時限につき1/6日として計算します。</p>
+                    <p>複数選択できます。1時限でも休むと0.5日として計算します。</p>
                     <div class="period-grid" id="periodGrid">
                       <button type="button" class="period-button is-selected" data-period="1"><strong>1</strong><span>時限</span></button>
                       <button type="button" class="period-button is-selected" data-period="2"><strong>2</strong><span>時限</span></button>
@@ -283,8 +283,8 @@
                     </div>
                     <div class="conversion-preview">
                       <span>今回の欠席換算</span>
-                      <strong id="conversionValue" class="number">0.33日</strong>
-                      <small id="conversionFormula">2時限 ÷ 6 = 0.33日</small>
+                      <strong id="conversionValue" class="number">1.0日</strong>
+                      <small id="conversionFormula">2時限 × 0.5日 = 1.0日</small>
                     </div>
                   </div>
                 </div>
@@ -347,9 +347,9 @@
                   <table>
                     <thead><tr><th>届出日</th><th>区分</th><th>対象</th><th>理由</th><th>換算</th><th>状態</th></tr></thead>
                     <tbody id="historyRows">
-                      <tr data-kind="欠席"><td class="number">2026.07.14</td><td>欠席</td><td class="number">1–3限</td><td>体調不良</td><td class="number">0.5日</td><td><span class="badge">受付済み</span></td></tr>
-                      <tr data-kind="遅刻"><td class="number">2026.07.03</td><td>遅刻</td><td class="number">1限</td><td>通院</td><td class="number">0.08日</td><td><span class="badge">受付済み</span></td></tr>
-                      <tr data-kind="早退"><td class="number">2026.06.26</td><td>早退</td><td class="number">5–6限</td><td>家庭事情</td><td class="number">0.17日</td><td><span class="badge badge-muted">管理者修正</span></td></tr>
+                      <tr data-kind="欠席"><td class="number">2026.07.14</td><td>欠席</td><td class="number">1–3限</td><td>体調不良</td><td class="number">1.5日</td><td><span class="badge">受付済み</span></td></tr>
+                      <tr data-kind="遅刻"><td class="number">2026.07.03</td><td>遅刻</td><td class="number">1限</td><td>通院</td><td class="number">0.5日</td><td><span class="badge">受付済み</span></td></tr>
+                      <tr data-kind="早退"><td class="number">2026.06.26</td><td>早退</td><td class="number">5–6限</td><td>家庭事情</td><td class="number">1.0日</td><td><span class="badge badge-muted">管理者修正</span></td></tr>
                       <tr data-kind="公欠"><td class="number">2026.06.09</td><td>公欠</td><td class="number">1–6限</td><td>学校行事</td><td class="number">対象外</td><td><span class="badge badge-success">確認済み</span></td></tr>
                     </tbody>
                   </table>
@@ -383,18 +383,52 @@
               <div class="admin-list">
                 <article class="admin-row">
                   <div class="student-cell"><span class="student-avatar">山</span><p><strong>山田 太郎</strong><small>ST-2026-0142</small></p></div>
-                  <div><span class="row-label">届出</span><strong>7/20・欠席・1–2限</strong></div>
-                  <div><span class="row-label">換算後</span><strong class="number">8.83日</strong></div>
-                  <div><span class="row-label">判定</span><strong class="number">9 / 11日</strong></div>
+                  <div><span class="row-label">届出</span><strong>7/20・欠席・1–2限</strong><small class="course-caption">Web制作実践・3か月</small></div>
+                  <div><span class="row-label">換算後</span><strong class="number">9.5日</strong></div>
+                  <div><span class="row-label">判定</span><strong class="number">10 / 11日</strong></div>
                   <div class="row-actions"><button class="button button-secondary admin-edit">修正</button><button class="button button-primary admin-approve">確認済みにする</button></div>
                 </article>
                 <article class="admin-row danger-row">
                   <div class="student-cell"><span class="student-avatar">佐</span><p><strong>佐藤 花子</strong><small>ST-2026-0088</small></p></div>
-                  <div><span class="row-label">届出</span><strong>7/18・欠席・1–6限</strong></div>
-                  <div><span class="row-label">換算後</span><strong class="number">10.17日</strong></div>
+                  <div><span class="row-label">届出</span><strong>7/18・欠席・1–2限</strong><small class="course-caption">介護基礎・6か月</small></div>
+                  <div><span class="row-label">換算後</span><strong class="number">10.5日</strong></div>
                   <div><span class="row-label">判定</span><strong class="number semantic-down">11 / 11日</strong></div>
                   <div class="row-actions"><button class="button button-secondary admin-edit">修正</button><button class="button button-primary admin-review">詳細を確認</button></div>
                 </article>
+              </div>
+
+              <div class="training-settings">
+                <div class="settings-copy">
+                  <span class="eyebrow">TRAINING SETTINGS</span>
+                  <h2>ユーザーの訓練条件</h2>
+                  <p>コース、訓練期間、欠席上限をユーザーごとに設定します。ダッシュボードの残り日数はこの設定から計算されます。</p>
+                  <div class="selected-student">
+                    <span class="student-avatar">山</span>
+                    <p><strong>山田 太郎</strong><small>ST-2026-0142</small></p>
+                  </div>
+                </div>
+                <form id="trainingSettingsForm" class="settings-form">
+                  <label>コース名<input id="courseName" type="text" value="Web制作実践コース" required /></label>
+                  <div class="field-grid">
+                    <label>訓練期間
+                      <select id="courseDuration">
+                        <option>1か月</option><option selected>3か月</option><option>6か月</option><option>12か月</option>
+                      </select>
+                    </label>
+                    <label>欠席上限（日）
+                      <input id="absenceLimit" class="number" type="number" min="1" step="0.5" value="11" required />
+                    </label>
+                  </div>
+                  <div class="field-grid">
+                    <label>開始日<input id="trainingStart" type="date" value="2026-07-01" required /></label>
+                    <label>終了日<input id="trainingEnd" type="date" value="2026-09-30" required /></label>
+                  </div>
+                  <div class="settings-summary">
+                    <span>設定内容</span>
+                    <strong id="settingsSummary">Web制作実践コース・3か月・上限11日</strong>
+                  </div>
+                  <button class="button button-primary" type="submit">訓練条件を保存</button>
+                </form>
               </div>
             </div>
           </div>
@@ -420,7 +454,7 @@
             <div><dt>対象日</dt><dd id="summaryDate" class="number">2026.07.20</dd></div>
             <div><dt>区分</dt><dd id="summaryType">欠席</dd></div>
             <div><dt>対象時限</dt><dd id="summaryPeriods" class="number">1–2限</dd></div>
-            <div><dt>欠席換算</dt><dd id="summaryConversion" class="number">0.33日</dd></div>
+            <div><dt>欠席換算</dt><dd id="summaryConversion" class="number">1.0日</dd></div>
           </dl>
         </div>
         <p>提出後は本人による変更・取消ができません。</p>

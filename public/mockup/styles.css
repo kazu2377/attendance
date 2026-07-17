@@ -1095,6 +1095,13 @@ textarea:focus {
   font-size: 11px;
 }
 
+.course-caption {
+  display: block;
+  margin-top: 3px;
+  color: var(--muted);
+  font-size: 11px;
+}
+
 .admin-row > div > strong {
   display: block;
   font-size: 13px;
@@ -1109,6 +1116,85 @@ textarea:focus {
   height: 38px;
   padding: 0 15px;
   font-size: 12px;
+}
+
+.training-settings {
+  display: grid;
+  grid-template-columns: 0.8fr 1.2fr;
+  gap: 56px;
+  margin-top: 56px;
+  padding: 48px;
+  background: var(--surface-soft);
+  border-radius: 24px;
+}
+
+.settings-copy h2 {
+  margin: 0 0 14px;
+  font-size: 32px;
+  font-weight: 400;
+  letter-spacing: -0.5px;
+}
+
+.settings-copy > p {
+  margin: 0;
+  color: var(--body);
+  font-size: 14px;
+}
+
+.selected-student {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 32px;
+  padding-top: 28px;
+  border-top: 1px solid var(--hairline);
+}
+
+.selected-student p {
+  margin: 0;
+}
+
+.selected-student strong,
+.selected-student small {
+  display: block;
+}
+
+.selected-student small {
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.settings-form {
+  display: grid;
+  gap: 18px;
+  padding: 28px;
+  background: #fff;
+  border: 1px solid var(--hairline);
+  border-radius: 24px;
+}
+
+.settings-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 16px 18px;
+  background: var(--surface-soft);
+  border-radius: 14px;
+}
+
+.settings-summary span {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.settings-summary strong {
+  font-size: 13px;
+  text-align: right;
+}
+
+.settings-form > .button {
+  justify-self: end;
 }
 
 .login-screen {
@@ -1474,6 +1560,11 @@ textarea:focus {
     margin-bottom: 48px;
   }
 
+  .training-settings {
+    grid-template-columns: 1fr;
+    gap: 32px;
+  }
+
   .login-screen {
     grid-template-columns: 1fr;
   }
@@ -1662,6 +1753,24 @@ textarea:focus {
 
   .admin-row {
     grid-template-columns: 1fr;
+  }
+
+  .training-settings {
+    padding: 28px 22px;
+  }
+
+  .settings-summary {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .settings-summary strong {
+    text-align: left;
+  }
+
+  .settings-form > .button {
+    width: 100%;
   }
 
   .admin-row .row-actions {

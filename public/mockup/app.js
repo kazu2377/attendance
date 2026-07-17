@@ -65,19 +65,19 @@ function formatPeriodRange(periods) {
 
 function conversionFor(type, count) {
   if (type === "公欠") return 0;
-  const periodWeight = type === "欠席" ? 1 : 0.5;
-  return (count * periodWeight) / 6;
+  return count * 0.5;
 }
 
 function updateConversion() {
   const type = document.getElementById("absenceType").value;
   const periods = selectedPeriods();
   const conversion = conversionFor(type, periods.length);
-  const unitText = type === "欠席" ? `${periods.length}時限` : `${periods.length}回 × 0.5時限`;
   document.getElementById("conversionValue").textContent =
-    type === "公欠" ? "対象外" : `${conversion.toFixed(2)}日`;
+    type === "公欠" ? "対象外" : `${conversion.toFixed(1)}日`;
   document.getElementById("conversionFormula").textContent =
-    type === "公欠" ? "公欠は欠席日数に含めません" : `${unitText} ÷ 6 = ${conversion.toFixed(2)}日`;
+    type === "公欠"
+      ? "公欠は欠席日数に含めません"
+      : `${periods.length}時限 × 0.5日 = ${conversion.toFixed(1)}日`;
 }
 
 periodButtons.forEach((button) => {
@@ -104,7 +104,7 @@ document.getElementById("absenceForm").addEventListener("submit", (event) => {
   document.getElementById("summaryType").textContent = type;
   document.getElementById("summaryPeriods").textContent = formatPeriodRange(periods);
   document.getElementById("summaryConversion").textContent =
-    type === "公欠" ? "対象外" : `${conversion.toFixed(2)}日`;
+    type === "公欠" ? "対象外" : `${conversion.toFixed(1)}日`;
   modal.hidden = false;
   document.body.style.overflow = "hidden";
   modal.querySelector("[data-close-modal]").focus();
@@ -184,4 +184,30 @@ document.querySelectorAll(".admin-edit, .admin-approve, .admin-review").forEach(
       toast.hidden = true;
     }, 3400);
   });
+});
+
+const trainingForm = document.getElementById("trainingSettingsForm");
+const trainingFields = ["courseName", "courseDuration", "absenceLimit"];
+
+function updateTrainingSummary() {
+  const course = document.getElementById("courseName").value || "コース未設定";
+  const duration = document.getElementById("courseDuration").value;
+  const limit = document.getElementById("absenceLimit").value;
+  document.getElementById("settingsSummary").textContent =
+    `${course}・${duration}・上限${limit}日`;
+}
+
+trainingFields.forEach((id) => {
+  document.getElementById(id).addEventListener("input", updateTrainingSummary);
+  document.getElementById(id).addEventListener("change", updateTrainingSummary);
+});
+
+trainingForm.addEventListener("submit", (event) => {
+  event.preventDefault();
+  toast.querySelector("strong").textContent = "訓練条件を保存しました";
+  toast.querySelector("small").textContent = "残り日数と判定基準に反映されます。";
+  toast.hidden = false;
+  setTimeout(() => {
+    toast.hidden = true;
+  }, 3400);
 });
