@@ -13,7 +13,7 @@
   <body>
     <a class="skip-link" href="#main">本文へ移動</a>
 
-    <div id="loginScreen" class="login-screen" hidden>
+    <div id="loginScreen" class="login-screen">
       <section class="login-copy">
         <a class="brand brand-on-dark" href="#" aria-label="Attend ホーム">
           <span class="brand-mark" aria-hidden="true">A</span>
@@ -64,12 +64,13 @@
             </span>
           </label>
           <button class="button button-primary button-wide" type="submit">ログイン</button>
+          <p id="loginError" class="form-error" role="alert" hidden></p>
           <p class="login-help">ログインできない場合は、学校の管理者へ連絡してください。</p>
         </form>
       </section>
     </div>
 
-    <div id="appShell" class="app-shell">
+    <div id="appShell" class="app-shell" hidden>
       <header class="top-nav">
         <div class="nav-inner">
           <a class="brand" href="#" data-view-link="dashboard" aria-label="Attend ダッシュボード">
@@ -83,13 +84,13 @@
             <button class="nav-link admin-only" data-view-link="admin" hidden>管理</button>
           </nav>
           <div class="nav-actions">
-            <div class="role-switch" aria-label="表示権限">
+            <div class="role-switch" aria-label="表示権限" hidden>
               <button class="role-option is-active" type="button" data-role="student">生徒</button>
               <button class="role-option" type="button" data-role="admin">管理者</button>
             </div>
             <button class="avatar-button" id="profileButton" type="button" aria-label="アカウントメニュー">
-              <span>山</span>
-              <span class="profile-name">山田 太郎</span>
+              <span id="profileInitial">山</span>
+              <span class="profile-name" id="profileName">山田 太郎</span>
             </button>
             <button class="button button-secondary logout-button" id="logoutButton" type="button">
               ログアウト
@@ -104,11 +105,11 @@
             <div class="hero-inner">
               <div class="hero-copy">
                 <div class="hero-topline">
-                  <span class="eyebrow eyebrow-dark">Web制作実践コース・3か月</span>
-                  <span class="status-badge status-safe"><i></i> 出席継続中</span>
+                  <span class="eyebrow eyebrow-dark" id="heroCourse">Web制作実践コース・3か月</span>
+                  <span class="status-badge status-safe" id="attendanceStatus"><i></i> 出席継続中</span>
                 </div>
-                <h1>退校ラインまで、<br /><strong>あと2.5日</strong></h1>
-                <p>
+                <h1>退校ラインまで、<br /><strong id="heroRemaining">あと2.5日</strong></h1>
+                <p id="heroExplanation">
                   現在の実欠席は8.5日です。判定時は小数を切り上げ、
                   <strong>9日</strong>として計算されます。
                 </p>
@@ -123,7 +124,7 @@
               <div class="status-stack" aria-label="欠席状況の概要">
                 <article class="status-card status-card-back">
                   <span class="card-label">訓練期間の上限</span>
-                  <strong class="number">11日</strong>
+                  <strong class="number" id="limitDays">11日</strong>
                   <small>管理者設定</small>
                 </article>
                 <article class="status-card">
@@ -131,8 +132,9 @@
                     <span class="card-label">現在の欠席</span>
                     <span class="trend">+0.5日 今月</span>
                   </div>
-                  <strong class="number number-xl">8.5<span>日</span></strong>
+                  <strong class="number number-xl"><span id="currentAbsence">8.5</span><span>日</span></strong>
                   <div
+                    id="absenceProgress"
                     class="progress-track"
                     role="progressbar"
                     aria-label="欠席上限の使用率"
@@ -140,14 +142,14 @@
                     aria-valuemax="11"
                     aria-valuenow="8.5"
                   >
-                    <i style="width: 77.27%"></i>
+                    <i id="absenceProgressBar" style="width: 77.27%"></i>
                   </div>
                   <div class="progress-labels">
-                    <span>8.5 / 11日</span><span>77%</span>
+                    <span id="progressCaption">8.5 / 11日</span><span id="progressPercent">77%</span>
                   </div>
                   <div class="calculation-note">
                     <span>判定用</span>
-                    <strong class="number">⌈ 8.5 ⌉ = 9日</strong>
+                    <strong class="number" id="judgedAbsence">⌈ 8.5 ⌉ = 9日</strong>
                   </div>
                 </article>
               </div>
@@ -161,31 +163,31 @@
                   <span class="eyebrow">YOUR ATTENDANCE</span>
                   <h2>今日の出席状況</h2>
                 </div>
-                <p>2026年7月17日（金）・全6時限</p>
+                <p id="todayLabel">2026年7月17日（金）・全6時限</p>
               </div>
               <div class="metric-grid">
                 <article class="metric-card">
                   <div class="metric-icon icon-blue">出</div>
-                  <span>出席</span>
-                  <strong class="number">4.5<span>日</span></strong>
-                  <small>今月の出席換算</small>
+                  <span>訓練期間</span>
+                  <strong class="number"><span id="metricDuration">3</span><span>か月</span></strong>
+                  <small>管理者が設定した期間</small>
                 </article>
                 <article class="metric-card">
                   <div class="metric-icon">欠</div>
                   <span>実欠席</span>
-                  <strong class="number">8.5<span>日</span></strong>
+                  <strong class="number"><span id="metricActual">8.5</span><span>日</span></strong>
                   <small>訓練期間内の合計</small>
                 </article>
                 <article class="metric-card">
                   <div class="metric-icon">判</div>
                   <span>判定用欠席</span>
-                  <strong class="number">9<span>日</span></strong>
+                  <strong class="number"><span id="metricJudged">9</span><span>日</span></strong>
                   <small>小数点以下切り上げ</small>
                 </article>
                 <article class="metric-card">
                   <div class="metric-icon">残</div>
                   <span>残り</span>
-                  <strong class="number number-blue">2.5<span>日</span></strong>
+                  <strong class="number number-blue"><span id="metricRemaining">2.5</span><span>日</span></strong>
                   <small>設定上限まで</small>
                 </article>
               </div>
@@ -244,7 +246,7 @@
                 <p>日付、区分、対象時限を選択してください。提出後は本人による変更・取消はできません。</p>
               </div>
               <div class="page-hero-number">
-                <span>現在の残り</span><strong class="number">2.5日</strong><small>設定上限まで</small>
+                <span>現在の残り</span><strong class="number" id="requestRemaining">2.5日</strong><small>設定上限まで</small>
               </div>
             </div>
           </div>
@@ -256,13 +258,13 @@
                   <div class="form-section-content">
                     <h2>いつ、どの区分ですか？</h2>
                     <div class="field-grid">
-                      <label>対象日<input id="absenceDate" type="date" value="2026-07-20" required /></label>
+                      <label>対象日<input id="absenceDate" type="date" required /></label>
                       <label>区分
                         <select id="absenceType" required>
-                          <option value="欠席">欠席</option>
-                          <option value="遅刻">遅刻</option>
-                          <option value="早退">早退</option>
-                          <option value="公欠">公欠（欠席数に含めない）</option>
+                          <option value="absent">欠席</option>
+                          <option value="late">遅刻</option>
+                          <option value="early_leave">早退</option>
+                          <option value="public_absence">公欠（欠席数に含めない）</option>
                         </select>
                       </label>
                     </div>

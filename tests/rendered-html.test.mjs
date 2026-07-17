@@ -36,20 +36,23 @@ test("server-renders the attendance mockup shell", async () => {
 });
 
 test("keeps Supabase access server-only and the absence rule in SQL", async () => {
-  const [serverClient, migration, envExample] = await Promise.all([
-    readFile(
-      new URL("../lib/supabase/server.ts", import.meta.url),
-      "utf8",
-    ),
-    readFile(
-      new URL(
-        "../supabase/migrations/20260717000000_initial_attendance_schema.sql",
-        import.meta.url,
+  const [serverClient, migration, envExample, reportsRoute, mockupApp] =
+    await Promise.all([
+      readFile(
+        new URL("../lib/supabase/server.ts", import.meta.url),
+        "utf8",
       ),
-      "utf8",
-    ),
-    readFile(new URL("../.env.example", import.meta.url), "utf8"),
-  ]);
+      readFile(
+        new URL(
+          "../supabase/migrations/20260717000000_initial_attendance_schema.sql",
+          import.meta.url,
+        ),
+        "utf8",
+      ),
+      readFile(new URL("../.env.example", import.meta.url), "utf8"),
+      readFile(new URL("../app/api/reports/route.ts", import.meta.url), "utf8"),
+      readFile(new URL("../public/mockup/app.js", import.meta.url), "utf8"),
+    ]);
 
   assert.match(serverClient, /import "server-only"/);
   assert.match(serverClient, /process\.env\.SUPABASE_URL/);
@@ -76,4 +79,10 @@ test("keeps Supabase access server-only and the absence rule in SQL", async () =
     migration,
     /revoke all on table public\.app_users from anon, authenticated/i,
   );
+  assert.match(reportsRoute, /getSessionUser\(request\)/);
+  assert.match(reportsRoute, /user\.role !== "student"/);
+  assert.match(reportsRoute, /"create_attendance_report"/);
+  assert.doesNotMatch(reportsRoute, /export async function (PATCH|DELETE)/);
+  assert.match(mockupApp, /api\("\/api\/reports"/);
+  assert.doesNotMatch(mockupApp, /localStorage|sessionStorage/);
 });

@@ -1336,6 +1336,21 @@ textarea:focus {
   font-size: 12px;
 }
 
+.form-error {
+  padding: 12px 14px;
+  color: var(--semantic-down) !important;
+  background: #fff3f4;
+  border: 1px solid #ffd7dc;
+  border-radius: 12px;
+  font-size: 13px;
+  text-align: center;
+}
+
+.button:disabled {
+  cursor: wait;
+  opacity: 0.62;
+}
+
 .modal-backdrop {
   position: fixed;
   z-index: 100;
