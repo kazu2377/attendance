@@ -53,6 +53,7 @@ test("keeps Supabase access server-only and the absence rule in SQL", async () =
 
   assert.match(serverClient, /import "server-only"/);
   assert.match(serverClient, /process\.env\.SUPABASE_URL/);
+  assert.match(serverClient, /process\.env\.SUPABASE_SECRET_KEY/);
   assert.match(serverClient, /process\.env\.SUPABASE_SERVICE_ROLE_KEY/);
   assert.match(serverClient, /persistSession:\s*false/);
   assert.doesNotMatch(serverClient, /NEXT_PUBLIC_/);

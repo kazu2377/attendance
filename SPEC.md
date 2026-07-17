@@ -216,7 +216,7 @@ Supabase Authは使わず、独自の通常テーブルを使用する。ただ�
 - Supabaseへの接続はサーバーのみ
 - ブラウザへSupabase URL、anon key、service role keyを公開しない
 - DB読み書きはServer ActionsまたはRoute Handlersを経由
-- `SUPABASE_SERVICE_ROLE_KEY`はサーバー環境変数のみ
+- `SUPABASE_SECRET_KEY`はサーバー環境変数のみ（旧プロジェクトは`SUPABASE_SERVICE_ROLE_KEY`も利用可）
 - Client ComponentからSupabase SDKを呼ばない
 - ブラウザから送られたuserId、role、換算値を信用しない
 - 認証ユーザーID、権限、換算値はサーバー側で再計算する
@@ -366,7 +366,7 @@ Supabase Authは使わず、独自の通常テーブルを使用する。ただ�
 - 集計ビュー: 2件
 - 8テーブルすべてでRow Level Securityを有効化
 - `anon` / `authenticated`には直接権限を付与しない
-- `service_role`相当の秘密鍵はサーバー環境変数だけで使用する
+- `sb_secret_`形式の秘密鍵はサーバー環境変数だけで使用する
 - 初期コースとして「Web制作実践コース / 3か月 / 上限11日」を登録
 
 ## 13. セキュリティ
