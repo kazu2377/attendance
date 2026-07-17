@@ -65,7 +65,8 @@ function formatPeriodRange(periods) {
 
 function conversionFor(type, count) {
   if (type === "公欠") return 0;
-  return count * 0.5;
+  if (count === 0) return 0;
+  return count >= 4 ? 1 : 0.5;
 }
 
 function updateConversion() {
@@ -77,7 +78,7 @@ function updateConversion() {
   document.getElementById("conversionFormula").textContent =
     type === "公欠"
       ? "公欠は欠席日数に含めません"
-      : `${periods.length}時限 × 0.5日 = ${conversion.toFixed(1)}日`;
+      : `${periods.length}時限の欠席 = ${conversion.toFixed(1)}日`;
 }
 
 periodButtons.forEach((button) => {

@@ -124,7 +124,7 @@
                 <article class="status-card status-card-back">
                   <span class="card-label">訓練期間の上限</span>
                   <strong class="number">11日</strong>
-                  <small>22時限相当</small>
+                  <small>管理者設定</small>
                 </article>
                 <article class="status-card">
                   <div class="card-title-row">
@@ -143,7 +143,7 @@
                     <i style="width: 77.27%"></i>
                   </div>
                   <div class="progress-labels">
-                    <span>17 / 22時限</span><span>77%</span>
+                    <span>8.5 / 11日</span><span>77%</span>
                   </div>
                   <div class="calculation-note">
                     <span>判定用</span>
@@ -174,7 +174,7 @@
                   <div class="metric-icon">欠</div>
                   <span>実欠席</span>
                   <strong class="number">8.5<span>日</span></strong>
-                  <small>17時限相当</small>
+                  <small>訓練期間内の合計</small>
                 </article>
                 <article class="metric-card">
                   <div class="metric-icon">判</div>
@@ -186,7 +186,7 @@
                   <div class="metric-icon">残</div>
                   <span>残り</span>
                   <strong class="number number-blue">2.5<span>日</span></strong>
-                  <small>5時限相当</small>
+                  <small>設定上限まで</small>
                 </article>
               </div>
             </div>
@@ -210,7 +210,7 @@
                     <tbody id="recentRows">
                       <tr>
                         <td><strong>7月14日（火）</strong><small>体調不良</small></td>
-                        <td>欠席</td><td class="number">1–3限</td><td class="number">1.5日</td>
+                        <td>欠席</td><td class="number">1–3限</td><td class="number">0.5日</td>
                         <td><span class="badge">受付済み</span></td>
                       </tr>
                       <tr>
@@ -220,7 +220,7 @@
                       </tr>
                       <tr>
                         <td><strong>6月26日（金）</strong><small>家庭事情</small></td>
-                        <td>早退</td><td class="number">5–6限</td><td class="number">1.0日</td>
+                        <td>早退</td><td class="number">5–6限</td><td class="number">0.5日</td>
                         <td><span class="badge badge-muted">管理者修正</span></td>
                       </tr>
                     </tbody>
@@ -229,7 +229,7 @@
               </div>
               <p class="rule-note">
                 <span aria-hidden="true">i</span>
-                1時限でも休むと0.5日として積み上げます。退校判定では合計日数の小数点以下をすべて切り上げます。
+                1〜3時限の欠席は0.5日、4時限以上の欠席は1.0日です。同じ日の欠席時限は合算して判定します。
               </p>
             </div>
           </div>
@@ -244,7 +244,7 @@
                 <p>日付、区分、対象時限を選択してください。提出後は本人による変更・取消はできません。</p>
               </div>
               <div class="page-hero-number">
-                <span>現在の残り</span><strong class="number">2.5日</strong><small>5時限相当</small>
+                <span>現在の残り</span><strong class="number">2.5日</strong><small>設定上限まで</small>
               </div>
             </div>
           </div>
@@ -272,7 +272,7 @@
                   <span class="step-number">02</span>
                   <div class="form-section-content">
                     <h2>対象時限を選択</h2>
-                    <p>複数選択できます。1時限でも休むと0.5日として計算します。</p>
+                    <p>複数選択できます。1〜3時限は0.5日、4時限以上は1.0日として計算します。</p>
                     <div class="period-grid" id="periodGrid">
                       <button type="button" class="period-button is-selected" data-period="1"><strong>1</strong><span>時限</span></button>
                       <button type="button" class="period-button is-selected" data-period="2"><strong>2</strong><span>時限</span></button>
@@ -283,8 +283,8 @@
                     </div>
                     <div class="conversion-preview">
                       <span>今回の欠席換算</span>
-                      <strong id="conversionValue" class="number">1.0日</strong>
-                      <small id="conversionFormula">2時限 × 0.5日 = 1.0日</small>
+                      <strong id="conversionValue" class="number">0.5日</strong>
+                      <small id="conversionFormula">2時限の欠席 = 0.5日</small>
                     </div>
                   </div>
                 </div>
@@ -347,9 +347,9 @@
                   <table>
                     <thead><tr><th>届出日</th><th>区分</th><th>対象</th><th>理由</th><th>換算</th><th>状態</th></tr></thead>
                     <tbody id="historyRows">
-                      <tr data-kind="欠席"><td class="number">2026.07.14</td><td>欠席</td><td class="number">1–3限</td><td>体調不良</td><td class="number">1.5日</td><td><span class="badge">受付済み</span></td></tr>
+                      <tr data-kind="欠席"><td class="number">2026.07.14</td><td>欠席</td><td class="number">1–3限</td><td>体調不良</td><td class="number">0.5日</td><td><span class="badge">受付済み</span></td></tr>
                       <tr data-kind="遅刻"><td class="number">2026.07.03</td><td>遅刻</td><td class="number">1限</td><td>通院</td><td class="number">0.5日</td><td><span class="badge">受付済み</span></td></tr>
-                      <tr data-kind="早退"><td class="number">2026.06.26</td><td>早退</td><td class="number">5–6限</td><td>家庭事情</td><td class="number">1.0日</td><td><span class="badge badge-muted">管理者修正</span></td></tr>
+                      <tr data-kind="早退"><td class="number">2026.06.26</td><td>早退</td><td class="number">5–6限</td><td>家庭事情</td><td class="number">0.5日</td><td><span class="badge badge-muted">管理者修正</span></td></tr>
                       <tr data-kind="公欠"><td class="number">2026.06.09</td><td>公欠</td><td class="number">1–6限</td><td>学校行事</td><td class="number">対象外</td><td><span class="badge badge-success">確認済み</span></td></tr>
                     </tbody>
                   </table>
@@ -384,8 +384,8 @@
                 <article class="admin-row">
                   <div class="student-cell"><span class="student-avatar">山</span><p><strong>山田 太郎</strong><small>ST-2026-0142</small></p></div>
                   <div><span class="row-label">届出</span><strong>7/20・欠席・1–2限</strong><small class="course-caption">Web制作実践・3か月</small></div>
-                  <div><span class="row-label">換算後</span><strong class="number">9.5日</strong></div>
-                  <div><span class="row-label">判定</span><strong class="number">10 / 11日</strong></div>
+                  <div><span class="row-label">換算後</span><strong class="number">9.0日</strong></div>
+                  <div><span class="row-label">判定</span><strong class="number">9 / 11日</strong></div>
                   <div class="row-actions"><button class="button button-secondary admin-edit">修正</button><button class="button button-primary admin-approve">確認済みにする</button></div>
                 </article>
                 <article class="admin-row danger-row">
@@ -454,7 +454,7 @@
             <div><dt>対象日</dt><dd id="summaryDate" class="number">2026.07.20</dd></div>
             <div><dt>区分</dt><dd id="summaryType">欠席</dd></div>
             <div><dt>対象時限</dt><dd id="summaryPeriods" class="number">1–2限</dd></div>
-            <div><dt>欠席換算</dt><dd id="summaryConversion" class="number">1.0日</dd></div>
+            <div><dt>欠席換算</dt><dd id="summaryConversion" class="number">0.5日</dd></div>
           </dl>
         </div>
         <p>提出後は本人による変更・取消ができません。</p>
