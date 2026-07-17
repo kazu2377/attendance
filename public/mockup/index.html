@@ -1,0 +1,440 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="description"
+      content="欠席状況と残り日数を確認し、欠席届を提出できる欠席管理モックアップ"
+    />
+    <title>Attend | 欠席管理</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <a class="skip-link" href="#main">本文へ移動</a>
+
+    <div id="loginScreen" class="login-screen" hidden>
+      <section class="login-copy">
+        <a class="brand brand-on-dark" href="#" aria-label="Attend ホーム">
+          <span class="brand-mark" aria-hidden="true">A</span>
+          <span>Attend</span>
+        </a>
+        <div class="login-message">
+          <span class="eyebrow eyebrow-dark">ATTENDANCE, CLEARLY.</span>
+          <h1>出席の状況を、<br />ひと目で。</h1>
+          <p>欠席の記録も、残り日数も。必要な情報だけを、迷わず確認できます。</p>
+        </div>
+        <div class="login-preview" aria-hidden="true">
+          <div class="preview-card preview-card-back">
+            <span>判定用欠席</span><strong>9日</strong>
+          </div>
+          <div class="preview-card">
+            <span>退校ラインまで</span><strong>2.5日</strong>
+            <div class="mini-progress"><i></i></div>
+          </div>
+        </div>
+      </section>
+      <section class="login-panel">
+        <form id="loginForm" class="login-form">
+          <a class="brand login-mobile-brand" href="#" aria-label="Attend ホーム">
+            <span class="brand-mark" aria-hidden="true">A</span>
+            <span>Attend</span>
+          </a>
+          <div>
+            <span class="eyebrow">SECURE SIGN IN</span>
+            <h2>おかえりなさい</h2>
+            <p>学籍番号とパスワードを入力してください。</p>
+          </div>
+          <label>
+            学籍番号
+            <input name="studentId" value="ST-2026-0142" autocomplete="username" required />
+          </label>
+          <label>
+            パスワード
+            <span class="password-wrap">
+              <input
+                id="passwordInput"
+                name="password"
+                type="password"
+                value="attend-demo"
+                autocomplete="current-password"
+                required
+              />
+              <button id="togglePassword" class="input-action" type="button">表示</button>
+            </span>
+          </label>
+          <button class="button button-primary button-wide" type="submit">ログイン</button>
+          <p class="login-help">ログインできない場合は、学校の管理者へ連絡してください。</p>
+        </form>
+      </section>
+    </div>
+
+    <div id="appShell" class="app-shell">
+      <header class="top-nav">
+        <div class="nav-inner">
+          <a class="brand" href="#" data-view-link="dashboard" aria-label="Attend ダッシュボード">
+            <span class="brand-mark" aria-hidden="true">A</span>
+            <span>Attend</span>
+          </a>
+          <nav class="desktop-nav" aria-label="メインナビゲーション">
+            <button class="nav-link is-active" data-view-link="dashboard">ダッシュボード</button>
+            <button class="nav-link" data-view-link="request">欠席届</button>
+            <button class="nav-link" data-view-link="history">履歴</button>
+            <button class="nav-link admin-only" data-view-link="admin" hidden>管理</button>
+          </nav>
+          <div class="nav-actions">
+            <div class="role-switch" aria-label="表示権限">
+              <button class="role-option is-active" type="button" data-role="student">生徒</button>
+              <button class="role-option" type="button" data-role="admin">管理者</button>
+            </div>
+            <button class="avatar-button" id="profileButton" type="button" aria-label="アカウントメニュー">
+              <span>山</span>
+              <span class="profile-name">山田 太郎</span>
+            </button>
+            <button class="button button-secondary logout-button" id="logoutButton" type="button">
+              ログアウト
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <main id="main">
+        <section class="view is-visible" id="view-dashboard" data-view="dashboard">
+          <div class="dashboard-hero">
+            <div class="hero-inner">
+              <div class="hero-copy">
+                <div class="hero-topline">
+                  <span class="eyebrow eyebrow-dark">2026年度・出席状況</span>
+                  <span class="status-badge status-safe"><i></i> 出席継続中</span>
+                </div>
+                <h1>退校ラインまで、<br /><strong>あと2.5日</strong></h1>
+                <p>
+                  現在の実欠席は8.5日です。判定時は小数を切り上げ、
+                  <strong>9日</strong>として計算されます。
+                </p>
+                <div class="hero-actions">
+                  <button class="button button-primary button-large" data-view-link="request">
+                    欠席届を出す
+                  </button>
+                  <button class="button button-dark" data-view-link="history">履歴を見る</button>
+                </div>
+              </div>
+
+              <div class="status-stack" aria-label="欠席状況の概要">
+                <article class="status-card status-card-back">
+                  <span class="card-label">年間上限</span>
+                  <strong class="number">11日</strong>
+                  <small>66時限相当</small>
+                </article>
+                <article class="status-card">
+                  <div class="card-title-row">
+                    <span class="card-label">現在の欠席</span>
+                    <span class="trend">+0.5日 今月</span>
+                  </div>
+                  <strong class="number number-xl">8.5<span>日</span></strong>
+                  <div
+                    class="progress-track"
+                    role="progressbar"
+                    aria-label="欠席上限の使用率"
+                    aria-valuemin="0"
+                    aria-valuemax="11"
+                    aria-valuenow="8.5"
+                  >
+                    <i style="width: 77.27%"></i>
+                  </div>
+                  <div class="progress-labels">
+                    <span>51 / 66時限</span><span>77%</span>
+                  </div>
+                  <div class="calculation-note">
+                    <span>判定用</span>
+                    <strong class="number">⌈ 8.5 ⌉ = 9日</strong>
+                  </div>
+                </article>
+              </div>
+            </div>
+          </div>
+
+          <div class="content-band">
+            <div class="container">
+              <div class="section-heading">
+                <div>
+                  <span class="eyebrow">YOUR ATTENDANCE</span>
+                  <h2>今日の出席状況</h2>
+                </div>
+                <p>2026年7月17日（金）・全6時限</p>
+              </div>
+              <div class="metric-grid">
+                <article class="metric-card">
+                  <div class="metric-icon icon-blue">出</div>
+                  <span>出席</span>
+                  <strong class="number">4.5<span>日</span></strong>
+                  <small>今月の出席換算</small>
+                </article>
+                <article class="metric-card">
+                  <div class="metric-icon">欠</div>
+                  <span>実欠席</span>
+                  <strong class="number">8.5<span>日</span></strong>
+                  <small>51時限相当</small>
+                </article>
+                <article class="metric-card">
+                  <div class="metric-icon">判</div>
+                  <span>判定用欠席</span>
+                  <strong class="number">9<span>日</span></strong>
+                  <small>小数点以下切り上げ</small>
+                </article>
+                <article class="metric-card">
+                  <div class="metric-icon">残</div>
+                  <span>残り</span>
+                  <strong class="number number-blue">2.5<span>日</span></strong>
+                  <small>15時限相当</small>
+                </article>
+              </div>
+            </div>
+          </div>
+
+          <div class="content-band surface-soft">
+            <div class="container">
+              <div class="split-heading">
+                <div>
+                  <span class="eyebrow">RECENT ACTIVITY</span>
+                  <h2>最近の届出</h2>
+                </div>
+                <button class="button button-secondary" data-view-link="history">すべて見る</button>
+              </div>
+              <div class="table-card">
+                <div class="table-scroll">
+                  <table>
+                    <thead>
+                      <tr><th>日付</th><th>区分</th><th>対象時限</th><th>換算</th><th>状態</th></tr>
+                    </thead>
+                    <tbody id="recentRows">
+                      <tr>
+                        <td><strong>7月14日（火）</strong><small>体調不良</small></td>
+                        <td>欠席</td><td class="number">1–3限</td><td class="number">0.5日</td>
+                        <td><span class="badge">受付済み</span></td>
+                      </tr>
+                      <tr>
+                        <td><strong>7月3日（金）</strong><small>通院</small></td>
+                        <td>遅刻</td><td class="number">1限</td><td class="number">0.08日</td>
+                        <td><span class="badge">受付済み</span></td>
+                      </tr>
+                      <tr>
+                        <td><strong>6月26日（金）</strong><small>家庭事情</small></td>
+                        <td>早退</td><td class="number">5–6限</td><td class="number">0.17日</td>
+                        <td><span class="badge badge-muted">管理者修正</span></td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+              <p class="rule-note">
+                <span aria-hidden="true">i</span>
+                実欠席は時限単位で積み上げます。退校判定では合計日数の小数点以下をすべて切り上げます。
+              </p>
+            </div>
+          </div>
+        </section>
+
+        <section class="view" id="view-request" data-view="request" hidden>
+          <div class="page-hero">
+            <div class="container page-hero-inner">
+              <div>
+                <span class="eyebrow">NEW REPORT</span>
+                <h1>欠席届を出す</h1>
+                <p>日付、区分、対象時限を選択してください。提出後は本人による変更・取消はできません。</p>
+              </div>
+              <div class="page-hero-number">
+                <span>現在の残り</span><strong class="number">2.5日</strong><small>15時限相当</small>
+              </div>
+            </div>
+          </div>
+          <div class="form-band">
+            <div class="form-layout container">
+              <form id="absenceForm" class="form-card">
+                <div class="form-section">
+                  <span class="step-number">01</span>
+                  <div class="form-section-content">
+                    <h2>いつ、どの区分ですか？</h2>
+                    <div class="field-grid">
+                      <label>対象日<input id="absenceDate" type="date" value="2026-07-20" required /></label>
+                      <label>区分
+                        <select id="absenceType" required>
+                          <option value="欠席">欠席</option>
+                          <option value="遅刻">遅刻</option>
+                          <option value="早退">早退</option>
+                          <option value="公欠">公欠（欠席数に含めない）</option>
+                        </select>
+                      </label>
+                    </div>
+                  </div>
+                </div>
+                <div class="form-section">
+                  <span class="step-number">02</span>
+                  <div class="form-section-content">
+                    <h2>対象時限を選択</h2>
+                    <p>複数選択できます。欠席は1時限につき1/6日として計算します。</p>
+                    <div class="period-grid" id="periodGrid">
+                      <button type="button" class="period-button is-selected" data-period="1"><strong>1</strong><span>時限</span></button>
+                      <button type="button" class="period-button is-selected" data-period="2"><strong>2</strong><span>時限</span></button>
+                      <button type="button" class="period-button" data-period="3"><strong>3</strong><span>時限</span></button>
+                      <button type="button" class="period-button" data-period="4"><strong>4</strong><span>時限</span></button>
+                      <button type="button" class="period-button" data-period="5"><strong>5</strong><span>時限</span></button>
+                      <button type="button" class="period-button" data-period="6"><strong>6</strong><span>時限</span></button>
+                    </div>
+                    <div class="conversion-preview">
+                      <span>今回の欠席換算</span>
+                      <strong id="conversionValue" class="number">0.33日</strong>
+                      <small id="conversionFormula">2時限 ÷ 6 = 0.33日</small>
+                    </div>
+                  </div>
+                </div>
+                <div class="form-section">
+                  <span class="step-number">03</span>
+                  <div class="form-section-content">
+                    <h2>理由を入力</h2>
+                    <label>理由
+                      <select id="absenceReason" required>
+                        <option>体調不良</option><option>通院</option><option>家庭事情</option><option>交通事情</option><option>その他</option>
+                      </select>
+                    </label>
+                    <label>備考（任意）
+                      <textarea id="absenceNote" rows="4" placeholder="管理者へ伝えることがあれば入力してください。"></textarea>
+                    </label>
+                  </div>
+                </div>
+                <div class="form-submit">
+                  <label class="check-row">
+                    <input id="confirmCheck" type="checkbox" required />
+                    <span>提出後は自分で変更・取消できないことを確認しました。</span>
+                  </label>
+                  <button class="button button-primary button-large" type="submit">内容を確認する</button>
+                </div>
+              </form>
+              <aside class="form-aside">
+                <span class="eyebrow">BEFORE YOU SUBMIT</span>
+                <h2>提出前の確認</h2>
+                <ul>
+                  <li><span>1</span><p><strong>提出後は変更不可</strong>修正が必要な場合は管理者へ連絡してください。</p></li>
+                  <li><span>2</span><p><strong>判定は切り上げ</strong>合計10.1日でも判定上は11日になります。</p></li>
+                  <li><span>3</span><p><strong>公欠は対象外</strong>管理者が公欠を確認すると欠席数から除外されます。</p></li>
+                </ul>
+              </aside>
+            </div>
+          </div>
+        </section>
+
+        <section class="view" id="view-history" data-view="history" hidden>
+          <div class="page-hero">
+            <div class="container page-hero-inner">
+              <div>
+                <span class="eyebrow">YOUR HISTORY</span>
+                <h1>届出の履歴</h1>
+                <p>提出済みの記録を確認できます。本人による編集・取消はできません。</p>
+              </div>
+              <button class="button button-primary" data-view-link="request">新しい欠席届</button>
+            </div>
+          </div>
+          <div class="content-band">
+            <div class="container">
+              <div class="filter-row">
+                <div class="search-wrap"><span>⌕</span><input id="historySearch" type="search" placeholder="理由・区分で検索" /></div>
+                <select id="historyFilter" aria-label="区分で絞り込み">
+                  <option value="all">すべての区分</option><option>欠席</option><option>遅刻</option><option>早退</option><option>公欠</option>
+                </select>
+              </div>
+              <div class="table-card">
+                <div class="table-scroll">
+                  <table>
+                    <thead><tr><th>届出日</th><th>区分</th><th>対象</th><th>理由</th><th>換算</th><th>状態</th></tr></thead>
+                    <tbody id="historyRows">
+                      <tr data-kind="欠席"><td class="number">2026.07.14</td><td>欠席</td><td class="number">1–3限</td><td>体調不良</td><td class="number">0.5日</td><td><span class="badge">受付済み</span></td></tr>
+                      <tr data-kind="遅刻"><td class="number">2026.07.03</td><td>遅刻</td><td class="number">1限</td><td>通院</td><td class="number">0.08日</td><td><span class="badge">受付済み</span></td></tr>
+                      <tr data-kind="早退"><td class="number">2026.06.26</td><td>早退</td><td class="number">5–6限</td><td>家庭事情</td><td class="number">0.17日</td><td><span class="badge badge-muted">管理者修正</span></td></tr>
+                      <tr data-kind="公欠"><td class="number">2026.06.09</td><td>公欠</td><td class="number">1–6限</td><td>学校行事</td><td class="number">対象外</td><td><span class="badge badge-success">確認済み</span></td></tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="view" id="view-admin" data-view="admin" hidden>
+          <div class="admin-hero">
+            <div class="container">
+              <span class="eyebrow eyebrow-dark">ADMIN CONSOLE</span>
+              <div class="admin-hero-row">
+                <div><h1>管理ダッシュボード</h1><p>届出の確認、修正と、退校ライン到達者の確認ができます。</p></div>
+                <button class="button button-primary">ユーザーを登録</button>
+              </div>
+              <div class="admin-metrics">
+                <article><span>未確認の届出</span><strong class="number">12</strong><small>本日 +3件</small></article>
+                <article><span>要注意</span><strong class="number">4</strong><small>残り2日以下</small></article>
+                <article><span>退校ライン到達</span><strong class="number semantic-down">1</strong><small>確認が必要です</small></article>
+              </div>
+            </div>
+          </div>
+          <div class="content-band">
+            <div class="container">
+              <div class="split-heading">
+                <div><span class="eyebrow">REQUIRES ATTENTION</span><h2>確認が必要な届出</h2></div>
+                <div class="search-wrap admin-search"><span>⌕</span><input type="search" placeholder="生徒を検索" /></div>
+              </div>
+              <div class="admin-list">
+                <article class="admin-row">
+                  <div class="student-cell"><span class="student-avatar">山</span><p><strong>山田 太郎</strong><small>ST-2026-0142</small></p></div>
+                  <div><span class="row-label">届出</span><strong>7/20・欠席・1–2限</strong></div>
+                  <div><span class="row-label">換算後</span><strong class="number">8.83日</strong></div>
+                  <div><span class="row-label">判定</span><strong class="number">9 / 11日</strong></div>
+                  <div class="row-actions"><button class="button button-secondary admin-edit">修正</button><button class="button button-primary admin-approve">確認済みにする</button></div>
+                </article>
+                <article class="admin-row danger-row">
+                  <div class="student-cell"><span class="student-avatar">佐</span><p><strong>佐藤 花子</strong><small>ST-2026-0088</small></p></div>
+                  <div><span class="row-label">届出</span><strong>7/18・欠席・1–6限</strong></div>
+                  <div><span class="row-label">換算後</span><strong class="number">10.17日</strong></div>
+                  <div><span class="row-label">判定</span><strong class="number semantic-down">11 / 11日</strong></div>
+                  <div class="row-actions"><button class="button button-secondary admin-edit">修正</button><button class="button button-primary admin-review">詳細を確認</button></div>
+                </article>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <nav class="mobile-nav" aria-label="モバイルナビゲーション">
+        <button class="is-active" data-view-link="dashboard"><span>◫</span>ホーム</button>
+        <button data-view-link="request"><span>＋</span>欠席届</button>
+        <button data-view-link="history"><span>≡</span>履歴</button>
+        <button class="admin-only" data-view-link="admin" hidden><span>⚙</span>管理</button>
+      </nav>
+    </div>
+
+    <div class="modal-backdrop" id="confirmModal" hidden>
+      <section class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+        <button class="modal-close" type="button" data-close-modal aria-label="閉じる">×</button>
+        <span class="modal-icon">✓</span>
+        <span class="eyebrow">FINAL CHECK</span>
+        <h2 id="modalTitle">この内容で提出しますか？</h2>
+        <div class="summary-card">
+          <dl>
+            <div><dt>対象日</dt><dd id="summaryDate" class="number">2026.07.20</dd></div>
+            <div><dt>区分</dt><dd id="summaryType">欠席</dd></div>
+            <div><dt>対象時限</dt><dd id="summaryPeriods" class="number">1–2限</dd></div>
+            <div><dt>欠席換算</dt><dd id="summaryConversion" class="number">0.33日</dd></div>
+          </dl>
+        </div>
+        <p>提出後は本人による変更・取消ができません。</p>
+        <div class="modal-actions">
+          <button class="button button-secondary" type="button" data-close-modal>戻る</button>
+          <button class="button button-primary" id="finalSubmit" type="button">欠席届を提出する</button>
+        </div>
+      </section>
+    </div>
+
+    <div class="toast" id="toast" role="status" aria-live="polite" hidden>
+      <span>✓</span><div><strong>欠席届を提出しました</strong><small>履歴から内容を確認できます。</small></div>
+    </div>
+
+    <script src="./app.js"></script>
+  </body>
+</html>
