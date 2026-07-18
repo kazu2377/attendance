@@ -23,12 +23,36 @@ type AdminReportRow = {
 };
 
 type AdminSummaryRow = {
+  training_enrollment_id: string;
   user_id: string;
+  course_name_snapshot: string;
+  start_date: string;
+  end_date: string;
   actual_absence_days: number | string;
   judged_absence_days: number;
   remaining_absence_days: number | string;
   absence_limit_days: number | string;
   reached_withdrawal_line: boolean;
+};
+
+type AdminEnrollmentRow = {
+  id: string;
+  user_id: string;
+  course_id: string;
+  course_name_snapshot: string;
+  duration_months: number;
+  start_date: string;
+  end_date: string;
+  absence_limit_days: number | string;
+  status: string;
+};
+
+type AdminCourseRow = {
+  id: string;
+  name: string;
+  default_duration_months: number;
+  default_absence_limit_days: number | string;
+  active: boolean;
 };
 
 type AdminAuditRow = {
@@ -59,11 +83,36 @@ export type AdminReport = {
   reachedWithdrawalLine: boolean;
 };
 
+export type AdminCourse = {
+  id: string;
+  name: string;
+  defaultDurationMonths: number;
+  defaultAbsenceLimitDays: number;
+};
+
+export type AdminStudent = {
+  id: string;
+  loginId: string;
+  displayName: string;
+  status: string;
+  enrollmentId: string | null;
+  courseName: string | null;
+  durationMonths: number | null;
+  startDate: string | null;
+  endDate: string | null;
+  absenceLimitDays: number | null;
+  actualAbsenceDays: number;
+  judgedAbsenceDays: number;
+  reachedWithdrawalLine: boolean;
+};
+
 export type AdminDashboardData = {
   pendingCount: number;
   warningCount: number;
   withdrawalCount: number;
   studentCount: number;
+  courses: AdminCourse[];
+  students: AdminStudent[];
   reports: AdminReport[];
   auditLogs: Array<{
     id: number;
@@ -80,6 +129,8 @@ export async function getAdminDashboardData(): Promise<AdminDashboardData> {
   const supabase = getSupabaseServerClient();
   const [
     usersResult,
+    coursesResult,
+    enrollmentsResult,
     reportsResult,
     summaryResult,
     pendingCountResult,
@@ -90,6 +141,20 @@ export async function getAdminDashboardData(): Promise<AdminDashboardData> {
       .select("id,login_id,display_name,role,status")
       .order("display_name"),
     supabase
+      .from("training_courses")
+      .select(
+        "id,name,default_duration_months,default_absence_limit_days,active",
+      )
+      .eq("active", true)
+      .order("name"),
+    supabase
+      .from("training_enrollments")
+      .select(
+        "id,user_id,course_id,course_name_snapshot,duration_months,start_date,end_date,absence_limit_days,status",
+      )
+      .eq("status", "active")
+      .order("created_at", { ascending: false }),
+    supabase
       .from("attendance_reports")
       .select(
         "id,user_id,attendance_date,report_type,reason,note,status,submitted_at,attendance_report_periods(period_number)",
@@ -99,7 +164,7 @@ export async function getAdminDashboardData(): Promise<AdminDashboardData> {
     supabase
       .from("training_absence_summary")
       .select(
-        "user_id,actual_absence_days,judged_absence_days,remaining_absence_days,absence_limit_days,reached_withdrawal_line",
+        "training_enrollment_id,user_id,course_name_snapshot,start_date,end_date,actual_absence_days,judged_absence_days,remaining_absence_days,absence_limit_days,reached_withdrawal_line",
       ),
     supabase
       .from("attendance_reports")
@@ -110,13 +175,22 @@ export async function getAdminDashboardData(): Promise<AdminDashboardData> {
       .select(
         "id,actor_user_id,action,resource_type,resource_id,metadata,created_at",
       )
-      .like("action", "attendance_report.%")
+      .in("action", [
+        "attendance_report.confirmed",
+        "attendance_report.public_confirmed",
+        "attendance_report.public_rejected",
+        "attendance_report.adjusted",
+        "attendance_report.cancelled",
+        "student.created",
+      ])
       .order("created_at", { ascending: false })
       .limit(20),
   ]);
 
   if (
     usersResult.error ||
+    coursesResult.error ||
+    enrollmentsResult.error ||
     reportsResult.error ||
     summaryResult.error ||
     pendingCountResult.error ||
@@ -126,11 +200,18 @@ export async function getAdminDashboardData(): Promise<AdminDashboardData> {
   }
 
   const users = (usersResult.data ?? []) as AdminUserRow[];
+  const courses = (coursesResult.data ?? []) as AdminCourseRow[];
+  const enrollments = (enrollmentsResult.data ?? []) as AdminEnrollmentRow[];
   const reports = (reportsResult.data ?? []) as AdminReportRow[];
   const summaries = (summaryResult.data ?? []) as AdminSummaryRow[];
   const auditLogs = (auditResult.data ?? []) as AdminAuditRow[];
   const userMap = new Map(users.map((user) => [user.id, user]));
-  const summaryMap = new Map(summaries.map((summary) => [summary.user_id, summary]));
+  const summaryMap = new Map(
+    summaries.map((summary) => [summary.training_enrollment_id, summary]),
+  );
+  const enrollmentMap = new Map(
+    enrollments.map((enrollment) => [enrollment.user_id, enrollment]),
+  );
 
   return {
     pendingCount: pendingCountResult.count ?? 0,
@@ -145,9 +226,47 @@ export async function getAdminDashboardData(): Promise<AdminDashboardData> {
     studentCount: users.filter(
       (user) => user.role === "student" && user.status === "active",
     ).length,
+    courses: courses.map((course) => ({
+      id: course.id,
+      name: course.name,
+      defaultDurationMonths: course.default_duration_months,
+      defaultAbsenceLimitDays: Number(course.default_absence_limit_days),
+    })),
+    students: users
+      .filter((user) => user.role === "student")
+      .map((student) => {
+        const enrollment = enrollmentMap.get(student.id);
+        const summary = enrollment
+          ? summaryMap.get(enrollment.id)
+          : undefined;
+        return {
+          id: student.id,
+          loginId: student.login_id,
+          displayName: student.display_name,
+          status: student.status,
+          enrollmentId: enrollment?.id ?? null,
+          courseName: enrollment?.course_name_snapshot ?? null,
+          durationMonths: enrollment?.duration_months ?? null,
+          startDate: enrollment?.start_date ?? null,
+          endDate: enrollment?.end_date ?? null,
+          absenceLimitDays: enrollment
+            ? Number(enrollment.absence_limit_days)
+            : null,
+          actualAbsenceDays: Number(summary?.actual_absence_days ?? 0),
+          judgedAbsenceDays: Number(summary?.judged_absence_days ?? 0),
+          reachedWithdrawalLine:
+            summary?.reached_withdrawal_line ?? false,
+        };
+      })
+      .sort((left, right) =>
+        left.displayName.localeCompare(right.displayName, "ja"),
+      ),
     reports: reports.map((report) => {
       const user = userMap.get(report.user_id);
-      const summary = summaryMap.get(report.user_id);
+      const activeEnrollment = enrollmentMap.get(report.user_id);
+      const summary = activeEnrollment
+        ? summaryMap.get(activeEnrollment.id)
+        : undefined;
       return {
         id: report.id,
         userId: report.user_id,

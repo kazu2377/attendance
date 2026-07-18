@@ -53,9 +53,11 @@ test("keeps Supabase access server-only and the absence rule in SQL", async () =
     serverClient,
     migration,
     adminMigration,
+    studentRegistrationMigration,
     envExample,
     reportsRoute,
     adminReportsRoute,
+    adminStudentsRoute,
     studentPage,
     adminPage,
   ] =
@@ -78,6 +80,13 @@ test("keeps Supabase access server-only and the absence rule in SQL", async () =
         ),
         "utf8",
       ),
+      readFile(
+        new URL(
+          "../supabase/migrations/20260718113000_admin_student_registration.sql",
+          import.meta.url,
+        ),
+        "utf8",
+      ),
       readFile(new URL("../.env.example", import.meta.url), "utf8"),
       readFile(new URL("../app/api/reports/route.ts", import.meta.url), "utf8"),
       readFile(
@@ -85,6 +94,10 @@ test("keeps Supabase access server-only and the absence rule in SQL", async () =
           "../app/api/admin/reports/actions/route.ts",
           import.meta.url,
         ),
+        "utf8",
+      ),
+      readFile(
+        new URL("../app/api/admin/students/route.ts", import.meta.url),
         "utf8",
       ),
       readFile(new URL("../app/dashboard/page.tsx", import.meta.url), "utf8"),
@@ -123,6 +136,10 @@ test("keeps Supabase access server-only and the absence rule in SQL", async () =
   assert.match(adminReportsRoute, /assertSameOrigin\(request\)/);
   assert.match(adminReportsRoute, /user\.role !== "admin"/);
   assert.match(adminReportsRoute, /"manage_attendance_report"/);
+  assert.match(adminStudentsRoute, /assertSameOrigin\(request\)/);
+  assert.match(adminStudentsRoute, /user\.role !== "admin"/);
+  assert.match(adminStudentsRoute, /hashPassword\(password\)/);
+  assert.match(adminStudentsRoute, /"create_student_with_enrollment"/);
   assert.match(
     adminMigration,
     /role = 'admin'\s+and status = 'active'/i,
@@ -136,6 +153,26 @@ test("keeps Supabase access server-only and the absence rule in SQL", async () =
   assert.match(
     adminMigration,
     /report_type = 'absent',\s+status = 'public_rejected'/i,
+  );
+  assert.match(
+    studentRegistrationMigration,
+    /role = 'admin'\s+and status = 'active'/i,
+  );
+  assert.match(
+    studentRegistrationMigration,
+    /insert into public\.app_users/i,
+  );
+  assert.match(
+    studentRegistrationMigration,
+    /insert into public\.training_enrollments/i,
+  );
+  assert.match(
+    studentRegistrationMigration,
+    /'student\.created'/i,
+  );
+  assert.doesNotMatch(
+    studentRegistrationMigration,
+    /jsonb_build_object\([^)]*password_hash/is,
   );
   assert.match(studentPage, /requireStudent\(\)/);
   assert.match(adminPage, /requireAdmin\(\)/);
