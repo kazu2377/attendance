@@ -68,6 +68,8 @@ test("keeps Supabase access server-only and the absence rule in SQL", async () =
     passwordMigration,
     currentUser,
     session,
+    reportForm,
+    historyPage,
     studentPage,
     adminPage,
     passwordPage,
@@ -127,6 +129,11 @@ test("keeps Supabase access server-only and the absence rule in SQL", async () =
         "utf8",
       ),
       readFile(new URL("../lib/auth/session.ts", import.meta.url), "utf8"),
+      readFile(
+        new URL("../app/components/report-form.tsx", import.meta.url),
+        "utf8",
+      ),
+      readFile(new URL("../app/history/page.tsx", import.meta.url), "utf8"),
       readFile(new URL("../app/dashboard/page.tsx", import.meta.url), "utf8"),
       readFile(new URL("../app/admin/page.tsx", import.meta.url), "utf8"),
       readFile(
@@ -250,6 +257,14 @@ test("keeps Supabase access server-only and the absence rule in SQL", async () =
   );
   assert.match(session, /password_change_required/);
   assert.match(currentUser, /redirect\("\/password\/change"\)/);
+  assert.match(reportForm, /setShowConfirmation\(false\)/);
+  assert.match(
+    reportForm,
+    /window\.location\.assign\("\/history\?submitted=1"\)/,
+  );
+  assert.doesNotMatch(reportForm, /router\.refresh\(\)/);
+  assert.match(historyPage, /query\.submitted === "1"/);
+  assert.match(historyPage, /欠席届を提出しました/);
   assert.match(passwordPage, /requireSessionUser\(\)/);
   assert.match(passwordPage, /user\.passwordChangeRequired/);
   assert.match(studentPage, /requireStudent\(\)/);

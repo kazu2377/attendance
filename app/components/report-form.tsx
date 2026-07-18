@@ -1,7 +1,6 @@
 "use client";
 
 import { FormEvent, useMemo, useState } from "react";
-import { useRouter } from "next/navigation";
 import {
   absenceConversion,
   formatDays,
@@ -28,7 +27,6 @@ export function ReportForm({
   endDate,
   remainingDays,
 }: ReportFormProps) {
-  const router = useRouter();
   const [attendanceDate, setAttendanceDate] = useState("");
   const [reportType, setReportType] = useState("absent");
   const [periods, setPeriods] = useState<number[]>([]);
@@ -108,8 +106,8 @@ export function ReportForm({
             : "欠席届を保存できませんでした。",
         );
       }
-      router.push("/history?submitted=1");
-      router.refresh();
+      setShowConfirmation(false);
+      window.location.assign("/history?submitted=1");
     } catch (submitError) {
       setShowConfirmation(false);
       setError(

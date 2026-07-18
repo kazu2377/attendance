@@ -6,9 +6,14 @@ import { getStudentDashboardData } from "@/lib/dashboard/student";
 
 export const dynamic = "force-dynamic";
 
-export default async function HistoryPage() {
+export default async function HistoryPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ submitted?: string }>;
+}) {
   const user = await requireStudent();
   const data = await getStudentDashboardData(user);
+  const query = await searchParams;
 
   return (
     <div className="app-shell">
@@ -28,6 +33,11 @@ export default async function HistoryPage() {
         </div>
         <div className="content-band">
           <div className="container">
+            {query.submitted === "1" ? (
+              <p className="page-message" role="status">
+                欠席届を提出しました。
+              </p>
+            ) : null}
             <HistoryTable reports={data.reports} />
           </div>
         </div>
