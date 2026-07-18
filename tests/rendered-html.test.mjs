@@ -52,8 +52,10 @@ test("keeps Supabase access server-only and the absence rule in SQL", async () =
   const [
     serverClient,
     migration,
+    adminMigration,
     envExample,
     reportsRoute,
+    adminReportsRoute,
     studentPage,
     adminPage,
   ] =
@@ -69,8 +71,22 @@ test("keeps Supabase access server-only and the absence rule in SQL", async () =
         ),
         "utf8",
       ),
+      readFile(
+        new URL(
+          "../supabase/migrations/20260718093000_admin_report_management.sql",
+          import.meta.url,
+        ),
+        "utf8",
+      ),
       readFile(new URL("../.env.example", import.meta.url), "utf8"),
       readFile(new URL("../app/api/reports/route.ts", import.meta.url), "utf8"),
+      readFile(
+        new URL(
+          "../app/api/admin/reports/actions/route.ts",
+          import.meta.url,
+        ),
+        "utf8",
+      ),
       readFile(new URL("../app/dashboard/page.tsx", import.meta.url), "utf8"),
       readFile(new URL("../app/admin/page.tsx", import.meta.url), "utf8"),
     ]);
@@ -104,6 +120,23 @@ test("keeps Supabase access server-only and the absence rule in SQL", async () =
   assert.match(reportsRoute, /user\.role !== "student"/);
   assert.match(reportsRoute, /"create_attendance_report"/);
   assert.doesNotMatch(reportsRoute, /export async function (PATCH|DELETE)/);
+  assert.match(adminReportsRoute, /assertSameOrigin\(request\)/);
+  assert.match(adminReportsRoute, /user\.role !== "admin"/);
+  assert.match(adminReportsRoute, /"manage_attendance_report"/);
+  assert.match(
+    adminMigration,
+    /role = 'admin'\s+and status = 'active'/i,
+  );
+  assert.match(adminMigration, /for update;/i);
+  assert.match(
+    adminMigration,
+    /insert into public\.attendance_report_revisions/i,
+  );
+  assert.match(adminMigration, /insert into public\.audit_logs/i);
+  assert.match(
+    adminMigration,
+    /report_type = 'absent',\s+status = 'public_rejected'/i,
+  );
   assert.match(studentPage, /requireStudent\(\)/);
   assert.match(adminPage, /requireAdmin\(\)/);
   assert.doesNotMatch(studentPage, /getAdminDashboardData|ADMIN CONSOLE/);
