@@ -98,8 +98,7 @@ export async function createSession(userId: string, request: Request) {
   return token;
 }
 
-export async function getSessionUser(request: Request) {
-  const token = getCookie(request, SESSION_COOKIE_NAME);
+export async function getSessionUserFromToken(token: string | null) {
   if (!token) {
     return null;
   }
@@ -144,6 +143,10 @@ export async function getSessionUser(request: Request) {
     displayName: user.display_name,
     role: user.role,
   } as SessionUser;
+}
+
+export async function getSessionUser(request: Request) {
+  return getSessionUserFromToken(getCookie(request, SESSION_COOKIE_NAME));
 }
 
 export async function revokeSession(request: Request) {

@@ -2,13 +2,13 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
 
-async function render() {
+async function render(path = "/") {
   const workerUrl = new URL("../dist/server/index.js", import.meta.url);
   workerUrl.searchParams.set("test", `${process.pid}-${Date.now()}`);
   const { default: worker } = await import(workerUrl.href);
 
   return worker.fetch(
-    new Request("http://localhost/", {
+    new Request(`http://localhost${path}`, {
       headers: { accept: "text/html" },
     }),
     {
@@ -23,20 +23,40 @@ async function render() {
   );
 }
 
-test("server-renders the attendance mockup shell", async () => {
-  const response = await render();
+test("server-renders the Next.js login screen", async () => {
+  const response = await render("/login");
   assert.equal(response.status, 200);
   assert.match(response.headers.get("content-type") ?? "", /^text\/html\b/i);
 
   const html = await response.text();
   assert.match(html, /<html lang="ja">/i);
   assert.match(html, /<title>Attend \| 欠席管理<\/title>/i);
-  assert.match(html, /src="\/mockup\/index\.html"/i);
-  assert.match(html, /title="Attend 欠席管理モックアップ"/i);
+  assert.match(html, /おかえりなさい/);
+  assert.match(html, /学籍番号または管理者ID/);
+  assert.doesNotMatch(html, /src="\/mockup\/index\.html"/i);
+  assert.doesNotMatch(html, /attend-demo/i);
+});
+
+test("protected role routes redirect anonymous users to login", async () => {
+  for (const path of ["/dashboard", "/history", "/reports/new", "/admin"]) {
+    const response = await render(path);
+    assert.ok(
+      [302, 303, 307, 308].includes(response.status),
+      `${path} should redirect, received ${response.status}`,
+    );
+    assert.equal(new URL(response.headers.get("location")).pathname, "/login");
+  }
 });
 
 test("keeps Supabase access server-only and the absence rule in SQL", async () => {
-  const [serverClient, migration, envExample, reportsRoute, mockupApp] =
+  const [
+    serverClient,
+    migration,
+    envExample,
+    reportsRoute,
+    studentPage,
+    adminPage,
+  ] =
     await Promise.all([
       readFile(
         new URL("../lib/supabase/server.ts", import.meta.url),
@@ -51,7 +71,8 @@ test("keeps Supabase access server-only and the absence rule in SQL", async () =
       ),
       readFile(new URL("../.env.example", import.meta.url), "utf8"),
       readFile(new URL("../app/api/reports/route.ts", import.meta.url), "utf8"),
-      readFile(new URL("../public/mockup/app.js", import.meta.url), "utf8"),
+      readFile(new URL("../app/dashboard/page.tsx", import.meta.url), "utf8"),
+      readFile(new URL("../app/admin/page.tsx", import.meta.url), "utf8"),
     ]);
 
   assert.match(serverClient, /import "server-only"/);
@@ -83,6 +104,8 @@ test("keeps Supabase access server-only and the absence rule in SQL", async () =
   assert.match(reportsRoute, /user\.role !== "student"/);
   assert.match(reportsRoute, /"create_attendance_report"/);
   assert.doesNotMatch(reportsRoute, /export async function (PATCH|DELETE)/);
-  assert.match(mockupApp, /api\("\/api\/reports"/);
-  assert.doesNotMatch(mockupApp, /localStorage|sessionStorage/);
+  assert.match(studentPage, /requireStudent\(\)/);
+  assert.match(adminPage, /requireAdmin\(\)/);
+  assert.doesNotMatch(studentPage, /getAdminDashboardData|ADMIN CONSOLE/);
+  assert.doesNotMatch(adminPage, /getStudentDashboardData/);
 });

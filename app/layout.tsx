@@ -1,10 +1,37 @@
 import type { Metadata } from "next";
+import { headers } from "next/headers";
 import "./globals.css";
 
-export const metadata: Metadata = {
-  title: "Attend | 欠席管理",
-  description: "欠席状況と残り日数を、迷わず確認できる欠席管理システム",
-};
+const title = "Attend | 欠席管理";
+const description =
+  "欠席状況と残り日数を確認し、欠席届を提出できる欠席管理システム";
+
+export async function generateMetadata(): Promise<Metadata> {
+  const requestHeaders = await headers();
+  const host =
+    requestHeaders.get("x-forwarded-host") ??
+    requestHeaders.get("host") ??
+    "attend-absence-demo.jtths474.chatgpt.site";
+  const protocol = requestHeaders.get("x-forwarded-proto") ?? "https";
+  const imageUrl = `${protocol}://${host}/og.png`;
+
+  return {
+    title,
+    description,
+    openGraph: {
+      title,
+      description,
+      type: "website",
+      images: [{ url: imageUrl, width: 1662, height: 946, alt: title }],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title,
+      description,
+      images: [imageUrl],
+    },
+  };
+}
 
 export default function RootLayout({
   children,
