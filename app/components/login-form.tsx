@@ -2,7 +2,11 @@
 
 import { FormEvent, useState } from "react";
 
-export function LoginForm() {
+export function LoginForm({
+  passwordChanged = false,
+}: {
+  passwordChanged?: boolean;
+}) {
   const [showPassword, setShowPassword] = useState(false);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
@@ -31,7 +35,13 @@ export function LoginForm() {
             : "ログインできませんでした。",
         );
       }
-      window.location.assign(data.user?.role === "admin" ? "/admin" : "/dashboard");
+      window.location.assign(
+        data.user?.passwordChangeRequired
+          ? "/password/change"
+          : data.user?.role === "admin"
+            ? "/admin"
+            : "/dashboard",
+      );
     } catch (loginError) {
       setError(
         loginError instanceof Error
@@ -117,6 +127,11 @@ export function LoginForm() {
           >
             {pending ? "確認中…" : "ログイン"}
           </button>
+          {passwordChanged ? (
+            <p className="form-success" role="status">
+              パスワードを変更しました。新しいパスワードでログインしてください。
+            </p>
+          ) : null}
           {error ? (
             <p className="form-error" role="alert">
               {error}

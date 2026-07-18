@@ -4,6 +4,7 @@ import {
 } from "@/lib/auth/session";
 import {
   jsonResponse,
+  passwordChangeRequiredResponse,
   unauthorizedResponse,
 } from "@/lib/http/response";
 import { getSupabaseServerClient } from "@/lib/supabase/server";
@@ -23,6 +24,9 @@ export async function POST(request: Request) {
   const user = await getSessionUser(request);
   if (!user) {
     return unauthorizedResponse();
+  }
+  if (user.passwordChangeRequired) {
+    return passwordChangeRequiredResponse();
   }
   if (user.role !== "student") {
     return jsonResponse(

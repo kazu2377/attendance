@@ -21,3 +21,13 @@ export function unauthorizedResponse() {
     { status: 401 },
   );
 }
+
+export function passwordChangeRequiredResponse() {
+  return jsonResponse(
+    {
+      error: "初期パスワードの変更が必要です。",
+      passwordChangeRequired: true,
+    },
+    { status: 428 },
+  );
+}

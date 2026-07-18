@@ -8,5 +8,11 @@ export default async function Home() {
   if (!user) {
     redirect("/login");
   }
-  redirect(user.role === "admin" ? "/admin" : "/dashboard");
+  redirect(
+    user.passwordChangeRequired
+      ? "/password/change"
+      : user.role === "admin"
+        ? "/admin"
+        : "/dashboard",
+  );
 }

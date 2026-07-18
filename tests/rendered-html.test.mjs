@@ -38,7 +38,13 @@ test("server-renders the Next.js login screen", async () => {
 });
 
 test("protected role routes redirect anonymous users to login", async () => {
-  for (const path of ["/dashboard", "/history", "/reports/new", "/admin"]) {
+  for (const path of [
+    "/dashboard",
+    "/history",
+    "/reports/new",
+    "/admin",
+    "/password/change",
+  ]) {
     const response = await render(path);
     assert.ok(
       [302, 303, 307, 308].includes(response.status),
@@ -58,8 +64,13 @@ test("keeps Supabase access server-only and the absence rule in SQL", async () =
     reportsRoute,
     adminReportsRoute,
     adminStudentsRoute,
+    passwordRoute,
+    passwordMigration,
+    currentUser,
+    session,
     studentPage,
     adminPage,
+    passwordPage,
   ] =
     await Promise.all([
       readFile(
@@ -100,8 +111,28 @@ test("keeps Supabase access server-only and the absence rule in SQL", async () =
         new URL("../app/api/admin/students/route.ts", import.meta.url),
         "utf8",
       ),
+      readFile(
+        new URL("../app/api/auth/password/route.ts", import.meta.url),
+        "utf8",
+      ),
+      readFile(
+        new URL(
+          "../supabase/migrations/20260718150000_initial_password_change.sql",
+          import.meta.url,
+        ),
+        "utf8",
+      ),
+      readFile(
+        new URL("../lib/auth/current-user.ts", import.meta.url),
+        "utf8",
+      ),
+      readFile(new URL("../lib/auth/session.ts", import.meta.url), "utf8"),
       readFile(new URL("../app/dashboard/page.tsx", import.meta.url), "utf8"),
       readFile(new URL("../app/admin/page.tsx", import.meta.url), "utf8"),
+      readFile(
+        new URL("../app/password/change/page.tsx", import.meta.url),
+        "utf8",
+      ),
     ]);
 
   assert.match(serverClient, /import "server-only"/);
@@ -140,6 +171,12 @@ test("keeps Supabase access server-only and the absence rule in SQL", async () =
   assert.match(adminStudentsRoute, /user\.role !== "admin"/);
   assert.match(adminStudentsRoute, /hashPassword\(password\)/);
   assert.match(adminStudentsRoute, /"create_student_with_enrollment"/);
+  assert.match(passwordRoute, /assertSameOrigin\(request\)/);
+  assert.match(passwordRoute, /getSessionUser\(request\)/);
+  assert.match(passwordRoute, /verifyPassword\(/);
+  assert.match(passwordRoute, /hashPassword\(newPassword\)/);
+  assert.match(passwordRoute, /"change_initial_password"/);
+  assert.match(passwordRoute, /clearSessionCookie\(\)/);
   assert.match(
     adminMigration,
     /role = 'admin'\s+and status = 'active'/i,
@@ -174,6 +211,47 @@ test("keeps Supabase access server-only and the absence rule in SQL", async () =
     studentRegistrationMigration,
     /jsonb_build_object\([^)]*password_hash/is,
   );
+  assert.match(
+    passwordMigration,
+    /password_change_required boolean not null default false/i,
+  );
+  assert.match(
+    passwordMigration,
+    /update public\.app_users[\s\S]*role = 'student'[\s\S]*password_changed_at is null/i,
+  );
+  assert.match(
+    passwordMigration,
+    /insert into public\.app_users[\s\S]*password_change_required[\s\S]*true/i,
+  );
+  assert.match(
+    passwordMigration,
+    /create or replace function public\.change_initial_password/i,
+  );
+  assert.match(passwordMigration, /status = 'active'[\s\S]*for update/i);
+  assert.match(
+    passwordMigration,
+    /v_user\.password_hash <> p_current_password_hash/i,
+  );
+  assert.match(
+    passwordMigration,
+    /password_change_required = false/i,
+  );
+  assert.match(
+    passwordMigration,
+    /update public\.app_sessions[\s\S]*revoked_at = now\(\)/i,
+  );
+  assert.match(
+    passwordMigration,
+    /'auth\.initial_password_changed'/i,
+  );
+  assert.doesNotMatch(
+    passwordMigration,
+    /jsonb_build_object\([^)]*password_hash/is,
+  );
+  assert.match(session, /password_change_required/);
+  assert.match(currentUser, /redirect\("\/password\/change"\)/);
+  assert.match(passwordPage, /requireSessionUser\(\)/);
+  assert.match(passwordPage, /user\.passwordChangeRequired/);
   assert.match(studentPage, /requireStudent\(\)/);
   assert.match(adminPage, /requireAdmin\(\)/);
   assert.doesNotMatch(studentPage, /getAdminDashboardData|ADMIN CONSOLE/);

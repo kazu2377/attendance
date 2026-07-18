@@ -10,6 +10,7 @@ export type SessionUser = {
   loginId: string;
   displayName: string;
   role: "student" | "admin";
+  passwordChangeRequired: boolean;
 };
 
 function bytesToBase64Url(bytes: Uint8Array) {
@@ -120,7 +121,9 @@ export async function getSessionUserFromToken(token: string | null) {
 
   const { data: user, error: userError } = await supabase
     .from("app_users")
-    .select("id,login_id,display_name,role,status")
+    .select(
+      "id,login_id,display_name,role,status,password_change_required",
+    )
     .eq("id", session.user_id)
     .eq("status", "active")
     .maybeSingle();
@@ -142,6 +145,7 @@ export async function getSessionUserFromToken(token: string | null) {
     loginId: user.login_id,
     displayName: user.display_name,
     role: user.role,
+    passwordChangeRequired: user.password_change_required,
   } as SessionUser;
 }
 

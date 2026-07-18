@@ -8,6 +8,7 @@ type AdminUserRow = {
   display_name: string;
   role: string;
   status: string;
+  password_change_required: boolean;
 };
 
 type AdminReportRow = {
@@ -18,6 +19,7 @@ type AdminReportRow = {
   reason: string;
   note: string | null;
   status: string;
+  passwordChangeRequired: boolean;
   submitted_at: string;
   attendance_report_periods: Array<{ period_number: number }>;
 };
@@ -138,7 +140,9 @@ export async function getAdminDashboardData(): Promise<AdminDashboardData> {
   ] = await Promise.all([
     supabase
       .from("app_users")
-      .select("id,login_id,display_name,role,status")
+      .select(
+        "id,login_id,display_name,role,status,password_change_required",
+      )
       .order("display_name"),
     supabase
       .from("training_courses")
@@ -182,6 +186,7 @@ export async function getAdminDashboardData(): Promise<AdminDashboardData> {
         "attendance_report.adjusted",
         "attendance_report.cancelled",
         "student.created",
+        "auth.initial_password_changed",
       ])
       .order("created_at", { ascending: false })
       .limit(20),
@@ -244,6 +249,7 @@ export async function getAdminDashboardData(): Promise<AdminDashboardData> {
           loginId: student.login_id,
           displayName: student.display_name,
           status: student.status,
+          passwordChangeRequired: student.password_change_required,
           enrollmentId: enrollment?.id ?? null,
           courseName: enrollment?.course_name_snapshot ?? null,
           durationMonths: enrollment?.duration_months ?? null,

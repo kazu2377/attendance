@@ -33,7 +33,7 @@ export async function POST(request: Request) {
   const { data: user, error } = await supabase
     .from("app_users")
     .select(
-      "id,login_id,password_hash,display_name,role,status,failed_login_count,locked_until",
+      "id,login_id,password_hash,display_name,role,status,failed_login_count,locked_until,password_change_required",
     )
     .eq("login_id", loginId)
     .maybeSingle();
@@ -99,6 +99,7 @@ export async function POST(request: Request) {
         loginId: user.login_id,
         displayName: user.display_name,
         role: user.role,
+        passwordChangeRequired: user.password_change_required,
       },
     },
     {

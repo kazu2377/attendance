@@ -24,6 +24,9 @@ export async function requireSessionUser(): Promise<SessionUser> {
 
 export async function requireStudent(): Promise<SessionUser> {
   const user = await requireSessionUser();
+  if (user.passwordChangeRequired) {
+    redirect("/password/change");
+  }
   if (user.role !== "student") {
     redirect("/admin");
   }
@@ -32,6 +35,9 @@ export async function requireStudent(): Promise<SessionUser> {
 
 export async function requireAdmin(): Promise<SessionUser> {
   const user = await requireSessionUser();
+  if (user.passwordChangeRequired) {
+    redirect("/password/change");
+  }
   if (user.role !== "admin") {
     redirect("/dashboard");
   }

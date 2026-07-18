@@ -79,6 +79,11 @@ export default async function AdminPage() {
                       <p>
                         <strong>{student.displayName}</strong>
                         <small>{student.loginId}</small>
+                        {student.passwordChangeRequired ? (
+                          <small className="course-caption">
+                            初回パスワード変更待ち
+                          </small>
+                        ) : null}
                       </p>
                     </div>
                     <div>
@@ -178,6 +183,7 @@ function auditActionLabel(action: string) {
     "attendance_report.adjusted": "届出を修正",
     "attendance_report.cancelled": "届出を取消",
     "student.created": "生徒と訓練条件を登録",
+    "auth.initial_password_changed": "初回パスワードを変更",
   };
   return labels[action] ?? action;
 }
