@@ -290,16 +290,6 @@ a.button {
   border-radius: 12px;
 }
 
-.admin-message {
-  margin: 0 0 18px;
-  padding: 14px 18px;
-  color: #067647;
-  background: #ecfdf3;
-  border: 1px solid #abefc6;
-  border-radius: 14px;
-  font-size: 14px;
-}
-
 .empty-admin-row {
   padding: 40px;
   color: var(--body);

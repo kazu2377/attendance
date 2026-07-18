@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { FormEvent, useMemo, useState } from "react";
 import {
   absenceConversion,
@@ -27,6 +28,7 @@ export function ReportForm({
   endDate,
   remainingDays,
 }: ReportFormProps) {
+  const router = useRouter();
   const [attendanceDate, setAttendanceDate] = useState("");
   const [reportType, setReportType] = useState("absent");
   const [periods, setPeriods] = useState<number[]>([]);
@@ -35,6 +37,7 @@ export function ReportForm({
   const [confirmed, setConfirmed] = useState(false);
   const [showConfirmation, setShowConfirmation] = useState(false);
   const [pending, setPending] = useState(false);
+  const [submitted, setSubmitted] = useState(false);
   const [error, setError] = useState("");
 
   const dateLimits = useMemo(() => {
@@ -107,15 +110,15 @@ export function ReportForm({
         );
       }
       setShowConfirmation(false);
-      window.location.assign("/history?submitted=1");
+      setSubmitted(true);
+      router.push("/history?submitted=1");
+      router.refresh();
     } catch (submitError) {
-      setShowConfirmation(false);
       setError(
         submitError instanceof Error
           ? submitError.message
           : "欠席届を保存できませんでした。",
       );
-    } finally {
       setPending(false);
     }
   }
@@ -253,12 +256,21 @@ export function ReportForm({
                 />
                 <span>提出後は自分で変更・取消できないことを確認しました。</span>
               </label>
-              {error ? (
+              {error && !showConfirmation ? (
                 <p className="form-error" role="alert">
                   {error}
                 </p>
               ) : null}
-              <button className="button button-primary button-large" type="submit">
+              {submitted ? (
+                <p className="form-success" role="status">
+                  欠席届を提出しました。履歴画面へ移動しています…
+                </p>
+              ) : null}
+              <button
+                className="button button-primary button-large"
+                type="submit"
+                disabled={submitted}
+              >
                 内容を確認する
               </button>
             </div>
@@ -335,6 +347,11 @@ export function ReportForm({
               </dl>
             </div>
             <p className="rule-note">提出後、生徒本人による変更・取消はできません。</p>
+            {error ? (
+              <p className="form-error" role="alert">
+                {error}
+              </p>
+            ) : null}
             <div className="modal-actions">
               <button
                 className="button button-secondary"

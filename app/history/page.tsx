@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { AppHeader } from "@/app/components/app-header";
 import { HistoryTable } from "@/app/components/history-table";
+import { SubmittedNotice } from "@/app/components/submitted-notice";
 import { requireStudent } from "@/lib/auth/current-user";
 import { getStudentDashboardData } from "@/lib/dashboard/student";
 
@@ -33,11 +34,7 @@ export default async function HistoryPage({
         </div>
         <div className="content-band">
           <div className="container">
-            {query.submitted === "1" ? (
-              <p className="page-message" role="status">
-                欠席届を提出しました。
-              </p>
-            ) : null}
+            {query.submitted === "1" ? <SubmittedNotice /> : null}
             <HistoryTable reports={data.reports} />
           </div>
         </div>

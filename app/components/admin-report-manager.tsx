@@ -213,7 +213,7 @@ export function AdminReportManager({ reports }: { reports: AdminReport[] }) {
         </select>
       </div>
       {message ? (
-        <p className="admin-message" role="status">
+        <p className="page-message" role="status">
           {message}
         </p>
       ) : null}

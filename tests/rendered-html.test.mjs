@@ -258,13 +258,10 @@ test("keeps Supabase access server-only and the absence rule in SQL", async () =
   assert.match(session, /password_change_required/);
   assert.match(currentUser, /redirect\("\/password\/change"\)/);
   assert.match(reportForm, /setShowConfirmation\(false\)/);
-  assert.match(
-    reportForm,
-    /window\.location\.assign\("\/history\?submitted=1"\)/,
-  );
-  assert.doesNotMatch(reportForm, /router\.refresh\(\)/);
+  assert.match(reportForm, /router\.push\("\/history\?submitted=1"\)/);
+  assert.match(reportForm, /router\.refresh\(\)/);
   assert.match(historyPage, /query\.submitted === "1"/);
-  assert.match(historyPage, /欠席届を提出しました/);
+  assert.match(historyPage, /SubmittedNotice/);
   assert.match(passwordPage, /requireSessionUser\(\)/);
   assert.match(passwordPage, /user\.passwordChangeRequired/);
   assert.match(studentPage, /requireStudent\(\)/);
