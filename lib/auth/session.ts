@@ -76,20 +76,51 @@ export function clearSessionCookie() {
   ].join("; ");
 }
 
-export async function createSession(userId: string, request: Request) {
+export type SessionMaterial = {
+  token: string;
+  tokenHash: string;
+  expiresAt: string;
+  userAgent: string | null;
+};
+
+// ログイン以外の一般用途向けにセッションの素材（トークン・ハッシュ・有効期限）
+// を生成する。ログイン経路は TOCTOU 対策のため DB 関数 issue_login_session に
+// これらを渡してアトミックに発行する。
+export async function generateSessionMaterial(
+  request: Request,
+): Promise<SessionMaterial> {
   const token = bytesToBase64Url(crypto.getRandomValues(new Uint8Array(32)));
   const tokenHash = await sha256(token);
   const expiresAt = new Date(
     Date.now() + SESSION_MAX_AGE_SECONDS * 1000,
   ).toISOString();
   const userAgent = request.headers.get("user-agent")?.slice(0, 500) ?? null;
+  return { token, tokenHash, expiresAt, userAgent };
+}
+
+export async function createSession(userId: string, request: Request) {
+  const { token, tokenHash, expiresAt, userAgent } =
+    await generateSessionMaterial(request);
   const supabase = getSupabaseServerClient();
+
+  // セッション発行時点の credential_version をスナップショットとして保存する。
+  const { data: account, error: accountError } = await supabase
+    .from("app_users")
+    .select("credential_version")
+    .eq("id", userId)
+    .eq("status", "active")
+    .maybeSingle();
+
+  if (accountError || !account) {
+    throw new Error("セッションを作成できませんでした。");
+  }
 
   const { error } = await supabase.from("app_sessions").insert({
     user_id: userId,
     token_hash: tokenHash,
     expires_at: expiresAt,
     user_agent: userAgent,
+    credential_version: account.credential_version,
   });
 
   if (error) {
@@ -109,7 +140,7 @@ export async function getSessionUserFromToken(token: string | null) {
   const supabase = getSupabaseServerClient();
   const { data: session, error: sessionError } = await supabase
     .from("app_sessions")
-    .select("id,user_id,last_seen_at")
+    .select("id,user_id,last_seen_at,credential_version")
     .eq("token_hash", tokenHash)
     .is("revoked_at", null)
     .gt("expires_at", now)
@@ -122,13 +153,19 @@ export async function getSessionUserFromToken(token: string | null) {
   const { data: user, error: userError } = await supabase
     .from("app_users")
     .select(
-      "id,login_id,display_name,role,status,password_change_required",
+      "id,login_id,display_name,role,status,password_change_required,credential_version",
     )
     .eq("id", session.user_id)
     .eq("status", "active")
     .maybeSingle();
 
   if (userError || !user) {
+    return null;
+  }
+
+  // セッション発行時の credential_version と現在値が一致する場合のみ有効。
+  // 不一致（停止・権限変更・パスワード再設定/変更で世代が進んだ）なら失効扱い。
+  if (session.credential_version !== user.credential_version) {
     return null;
   }
 

@@ -1,8 +1,9 @@
 import { AppHeader } from "@/app/components/app-header";
 import { AdminReportManager } from "@/app/components/admin-report-manager";
 import { AdminStudentRegistration } from "@/app/components/admin-student-registration";
+import { AdminUserManager } from "@/app/components/admin-user-manager";
+import { AdminCourseManager } from "@/app/components/admin-course-manager";
 import { requireAdmin } from "@/lib/auth/current-user";
-import { formatDays } from "@/lib/attendance/display";
 import { getAdminDashboardData } from "@/lib/dashboard/admin";
 
 export const dynamic = "force-dynamic";
@@ -59,76 +60,7 @@ export default async function AdminPage() {
                 登録済み {data.students.length}名・利用中 {data.studentCount}名
               </p>
             </div>
-            <div className="student-admin-list">
-              {data.students.length === 0 ? (
-                <div className="empty-admin-row">
-                  登録済みの受講生はいません。
-                </div>
-              ) : (
-                data.students.map((student) => (
-                  <article
-                    className={
-                      student.reachedWithdrawalLine ? "danger-row" : undefined
-                    }
-                    key={student.id}
-                  >
-                    <div className="student-cell">
-                      <span className="student-avatar">
-                        {student.displayName.slice(0, 1)}
-                      </span>
-                      <p>
-                        <strong>{student.displayName}</strong>
-                        <small>{student.loginId}</small>
-                        {student.passwordChangeRequired ? (
-                          <small className="course-caption">
-                            初回パスワード変更待ち
-                          </small>
-                        ) : null}
-                      </p>
-                    </div>
-                    <div>
-                      <span className="row-label">コース</span>
-                      <strong>{student.courseName ?? "訓練条件未設定"}</strong>
-                      {student.durationMonths ? (
-                        <small className="course-caption">
-                          {student.durationMonths}か月
-                        </small>
-                      ) : null}
-                    </div>
-                    <div>
-                      <span className="row-label">訓練期間</span>
-                      <strong>
-                        {student.startDate && student.endDate
-                          ? `${student.startDate} 〜 ${student.endDate}`
-                          : "—"}
-                      </strong>
-                    </div>
-                    <div>
-                      <span className="row-label">欠席</span>
-                      <strong className="number">
-                        {formatDays(student.actualAbsenceDays)} /{" "}
-                        {student.absenceLimitDays === null
-                          ? "—"
-                          : formatDays(student.absenceLimitDays)}
-                        日
-                      </strong>
-                      <small className="course-caption">
-                        判定 {student.judgedAbsenceDays}日
-                      </small>
-                    </div>
-                    <span
-                      className={`badge ${
-                        student.status === "active"
-                          ? "badge-success"
-                          : "badge-muted"
-                      }`}
-                    >
-                      {studentStatusLabel(student.status)}
-                    </span>
-                  </article>
-                ))
-              )}
-            </div>
+            <AdminUserManager students={data.students} />
             <div className="split-heading">
               <div>
                 <span className="eyebrow">REPORT MANAGEMENT</span>
@@ -137,6 +69,7 @@ export default async function AdminPage() {
               <p className="admin-count">利用中の生徒 {data.studentCount}名</p>
             </div>
             <AdminReportManager reports={data.reports} />
+            <AdminCourseManager />
             <div className="training-settings">
               <div className="settings-copy">
                 <span className="eyebrow">AUDIT TRAIL</span>
@@ -184,16 +117,15 @@ function auditActionLabel(action: string) {
     "attendance_report.cancelled": "届出を取消",
     "student.created": "生徒と訓練条件を登録",
     "auth.initial_password_changed": "初回パスワードを変更",
+    "user.suspended": "受講生を利用停止",
+    "user.graduated": "受講生を修了",
+    "user.withdrawn": "受講生を退校",
+    "user.role_changed": "権限を変更",
+    "user.password_reset": "パスワードを再設定",
+    "course.created": "コースを登録",
+    "course.updated": "コースを変更",
+    "course.deactivated": "コースを利用停止",
+    "course.reactivated": "コースを再開",
   };
   return labels[action] ?? action;
-}
-
-function studentStatusLabel(status: string) {
-  const labels: Record<string, string> = {
-    active: "利用中",
-    suspended: "利用停止",
-    graduated: "修了",
-    withdrawn: "退校",
-  };
-  return labels[status] ?? status;
 }

@@ -187,6 +187,15 @@ export async function getAdminDashboardData(): Promise<AdminDashboardData> {
         "attendance_report.cancelled",
         "student.created",
         "auth.initial_password_changed",
+        "user.suspended",
+        "user.graduated",
+        "user.withdrawn",
+        "user.role_changed",
+        "user.password_reset",
+        "course.created",
+        "course.updated",
+        "course.deactivated",
+        "course.reactivated",
       ])
       .order("created_at", { ascending: false })
       .limit(20),
