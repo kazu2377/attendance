@@ -67,6 +67,18 @@ type AdminAuditRow = {
   created_at: string;
 };
 
+type AdminInterventionRow = {
+  training_enrollment_id: string;
+  user_id: string;
+  stage: AdminIntervention["stage"];
+  threshold_percent: number;
+  threshold_absence_days: number | string;
+  reached: boolean;
+  current_snapshot_handled: boolean;
+  handled_at: string | null;
+  handled_by_user_id: string | null;
+};
+
 export type AdminReport = {
   id: string;
   userId: string;
@@ -92,6 +104,16 @@ export type AdminCourse = {
   defaultAbsenceLimitDays: number;
 };
 
+export type AdminIntervention = {
+  stage: "notice_5" | "warning_10" | "warning_15" | "withdrawal_20";
+  thresholdPercent: number;
+  thresholdAbsenceDays: number;
+  reached: boolean;
+  handled: boolean;
+  handledAt: string | null;
+  handledByName: string | null;
+};
+
 export type AdminStudent = {
   id: string;
   loginId: string;
@@ -108,6 +130,7 @@ export type AdminStudent = {
   judgedAbsenceDays: number;
   reachedWithdrawalLine: boolean;
   enrollmentUpdatedAt: string | null;
+  interventions: AdminIntervention[];
 };
 
 export type AdminDashboardData = {
@@ -139,6 +162,7 @@ export async function getAdminDashboardData(): Promise<AdminDashboardData> {
     summaryResult,
     pendingCountResult,
     auditResult,
+    interventionsResult,
   ] = await Promise.all([
     supabase
       .from("app_users")
@@ -203,9 +227,17 @@ export async function getAdminDashboardData(): Promise<AdminDashboardData> {
         "course.updated",
         "course.deactivated",
         "course.reactivated",
+        "attendance_intervention.completed",
+        "attendance_intervention.reopened",
       ])
       .order("created_at", { ascending: false })
       .limit(20),
+    supabase
+      .from("training_attendance_intervention_status")
+      .select(
+        "training_enrollment_id,user_id,stage,threshold_percent,threshold_absence_days,reached,current_snapshot_handled,handled_at,handled_by_user_id",
+      )
+      .order("threshold_percent"),
   ]);
 
   if (
@@ -215,7 +247,8 @@ export async function getAdminDashboardData(): Promise<AdminDashboardData> {
     reportsResult.error ||
     summaryResult.error ||
     pendingCountResult.error ||
-    auditResult.error
+    auditResult.error ||
+    interventionsResult.error
   ) {
     throw new Error("管理情報を取得できませんでした。");
   }
@@ -226,6 +259,7 @@ export async function getAdminDashboardData(): Promise<AdminDashboardData> {
   const reports = (reportsResult.data ?? []) as unknown as AdminReportRow[];
   const summaries = (summaryResult.data ?? []) as AdminSummaryRow[];
   const auditLogs = (auditResult.data ?? []) as AdminAuditRow[];
+  const interventions = (interventionsResult.data ?? []) as AdminInterventionRow[];
   const userMap = new Map(users.map((user) => [user.id, user]));
   const summaryMap = new Map(
     summaries.map((summary) => [summary.training_enrollment_id, summary]),
@@ -233,14 +267,28 @@ export async function getAdminDashboardData(): Promise<AdminDashboardData> {
   const enrollmentMap = new Map(
     enrollments.map((enrollment) => [enrollment.user_id, enrollment]),
   );
+  const interventionsByEnrollment = new Map<string, AdminInterventionRow[]>();
+  for (const intervention of interventions) {
+    const current =
+      interventionsByEnrollment.get(intervention.training_enrollment_id) ?? [];
+    current.push(intervention);
+    interventionsByEnrollment.set(intervention.training_enrollment_id, current);
+  }
+
+  const studentsWithPendingWarnings = new Set(
+    interventions
+      .filter(
+        (intervention) =>
+          intervention.reached &&
+          !intervention.current_snapshot_handled &&
+          intervention.stage !== "withdrawal_20",
+      )
+      .map((intervention) => intervention.user_id),
+  );
 
   return {
     pendingCount: pendingCountResult.count ?? 0,
-    warningCount: summaries.filter(
-      (summary) =>
-        !summary.reached_withdrawal_line &&
-        Number(summary.remaining_absence_days) <= 2,
-    ).length,
+    warningCount: studentsWithPendingWarnings.size,
     withdrawalCount: summaries.filter(
       (summary) => summary.reached_withdrawal_line,
     ).length,
@@ -280,6 +328,24 @@ export async function getAdminDashboardData(): Promise<AdminDashboardData> {
           reachedWithdrawalLine:
             summary?.reached_withdrawal_line ?? false,
           enrollmentUpdatedAt: enrollment?.updated_at ?? null,
+          interventions: enrollment
+            ? (interventionsByEnrollment.get(enrollment.id) ?? []).map(
+                (intervention) => ({
+                  stage: intervention.stage,
+                  thresholdPercent: intervention.threshold_percent,
+                  thresholdAbsenceDays: Number(
+                    intervention.threshold_absence_days,
+                  ),
+                  reached: intervention.reached,
+                  handled: intervention.current_snapshot_handled,
+                  handledAt: intervention.handled_at,
+                  handledByName: intervention.handled_by_user_id
+                    ? (userMap.get(intervention.handled_by_user_id)
+                        ?.display_name ?? "不明な管理者")
+                    : null,
+                }),
+              )
+            : [],
         };
       })
       .sort((left, right) =>

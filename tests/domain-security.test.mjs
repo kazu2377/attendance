@@ -186,14 +186,23 @@ test("logout clears the browser session even when no session exists", async () =
   assert.match(cookie, /SameSite=Lax/);
 });
 
-test("SQL absence summary keeps daily deduplication and ceiling thresholds", async () => {
-  const migration = await readFile(
-    new URL(
-      "../supabase/migrations/20260717000000_initial_attendance_schema.sql",
-      import.meta.url,
+test("SQL summary keeps daily deduplication, judged ceiling, and actual withdrawal threshold", async () => {
+  const [migration, interventionMigration] = await Promise.all([
+    readFile(
+      new URL(
+        "../supabase/migrations/20260717000000_initial_attendance_schema.sql",
+        import.meta.url,
+      ),
+      "utf8",
     ),
-    "utf8",
-  );
+    readFile(
+      new URL(
+        "../supabase/migrations/20260721150000_attendance_interventions.sql",
+        import.meta.url,
+      ),
+      "utf8",
+    ),
+  ]);
 
   assert.match(
     migration,
@@ -216,8 +225,12 @@ test("SQL absence summary keeps daily deduplication and ceiling thresholds", asy
     /ceil\(coalesce\(sum\(daily\.absence_days\), 0\.0\)\)::integer as judged_absence_days/i,
   );
   assert.match(
-    migration,
-    /ceil\(coalesce\(sum\(daily\.absence_days\), 0\.0\)\)[\s\S]*>= enrollments\.absence_limit_days[\s\S]*as reached_withdrawal_line/i,
+    interventionMigration,
+    /coalesce\(sum\(daily\.absence_days\), 0\.0\)\s*>= enrollments\.absence_limit_days[\s\S]*as reached_withdrawal_line/i,
+  );
+  assert.doesNotMatch(
+    interventionMigration,
+    /ceil\(coalesce\(sum\(daily\.absence_days\), 0\.0\)\)[\s\S]{0,100}>= enrollments\.absence_limit_days/i,
   );
 });
 

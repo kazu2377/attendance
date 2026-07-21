@@ -16,7 +16,9 @@ export const reportStatusLabels: Record<string, string> = {
 };
 
 export function formatDays(value: number) {
-  return Number.isInteger(value) ? String(value) : value.toFixed(1);
+  return Number.isInteger(value)
+    ? String(value)
+    : value.toFixed(2).replace(/0+$/u, "").replace(/\.$/u, "");
 }
 
 export function formatPeriods(periods: number[]) {

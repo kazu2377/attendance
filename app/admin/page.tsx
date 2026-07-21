@@ -37,7 +37,7 @@ export default async function AdminPage() {
               <article>
                 <span>要注意</span>
                 <strong className="number">{data.warningCount}</strong>
-                <small>残り2日以下</small>
+                <small>管理者の対応待ち</small>
               </article>
               <article>
                 <span>退校ライン到達</span>
@@ -132,6 +132,8 @@ function auditActionLabel(action: string) {
     "course.updated": "コースを変更",
     "course.deactivated": "コースを利用停止",
     "course.reactivated": "コースを再開",
+    "attendance_intervention.completed": "欠席警告への対応を記録",
+    "attendance_intervention.reopened": "欠席警告を未対応に戻す",
   };
   return labels[action] ?? action;
 }

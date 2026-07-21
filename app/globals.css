@@ -10,6 +10,87 @@ body {
   padding-bottom: 0;
 }
 
+.absence-warning {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 20px;
+  margin-bottom: 34px;
+  padding: 22px 24px;
+  color: #713b00;
+  background: #fff8e8;
+  border: 1px solid #f2c86b;
+  border-radius: 20px;
+}
+
+.absence-warning-warning_10,
+.absence-warning-warning_15 {
+  color: #8a2d0d;
+  background: #fff2ed;
+  border-color: #f4a98d;
+}
+
+.absence-warning-withdrawal_20 {
+  color: #8f1420;
+  background: #fff0f1;
+  border-color: #e78c95;
+}
+
+.absence-warning-mark {
+  display: grid;
+  width: 44px;
+  height: 44px;
+  place-items: center;
+  color: #fff;
+  background: currentColor;
+  border-radius: 50%;
+  font-family: var(--mono);
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.absence-warning h2 {
+  margin: 4px 0 6px;
+  color: currentColor;
+  font-size: clamp(20px, 2.2vw, 27px);
+  font-weight: 500;
+  letter-spacing: -0.025em;
+}
+
+.absence-warning p {
+  margin: 0;
+  color: currentColor;
+  line-height: 1.65;
+}
+
+.absence-warning dl {
+  display: grid;
+  min-width: 260px;
+  grid-template-columns: repeat(2, minmax(110px, 1fr));
+  gap: 1px;
+  margin: 0;
+  overflow: hidden;
+  background: rgba(91, 48, 0, 0.14);
+  border: 1px solid rgba(91, 48, 0, 0.14);
+  border-radius: 14px;
+}
+
+.absence-warning dl > div {
+  padding: 12px 14px;
+  background: rgba(255, 255, 255, 0.72);
+}
+
+.absence-warning dt {
+  margin-bottom: 4px;
+  font-size: 11px;
+}
+
+.absence-warning dd {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+
 a.button {
   text-decoration: none;
 }
@@ -191,6 +272,109 @@ a.button {
 .student-admin-list > article > div > strong {
   display: block;
   font-size: 13px;
+}
+
+.student-admin-list > article.warning-row {
+  box-shadow: inset 3px 0 #d88a00;
+}
+
+.student-admin-list .admin-action-grid,
+.student-admin-list .intervention-panel {
+  grid-column: 1 / -1;
+}
+
+.intervention-panel {
+  display: grid;
+  gap: 14px;
+  padding: 18px;
+  background: #fffaf0;
+  border: 1px solid #eed39b;
+  border-radius: 16px;
+}
+
+.danger-row .intervention-panel {
+  background: #fff3f4;
+  border-color: #efb2b8;
+}
+
+.intervention-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+}
+
+.intervention-heading > div {
+  display: grid;
+  gap: 3px;
+}
+
+.intervention-heading strong {
+  font-size: 14px;
+}
+
+.badge.intervention-pending {
+  color: #8a4c00;
+  background: #ffedc2;
+}
+
+.intervention-message {
+  margin: 0;
+  color: #067647;
+  font-size: 12px;
+}
+
+.intervention-checks {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.intervention-check {
+  display: flex;
+  min-width: 0;
+  align-items: flex-start;
+  gap: 11px;
+  padding: 12px 14px;
+  background: rgba(255, 255, 255, 0.86);
+  border: 1px solid rgba(105, 68, 0, 0.13);
+  border-radius: 12px;
+  cursor: pointer;
+}
+
+.intervention-check:focus-within {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+.intervention-check input {
+  width: 18px;
+  height: 18px;
+  margin: 1px 0 0;
+  flex: 0 0 18px;
+  accent-color: var(--primary);
+}
+
+.intervention-check span,
+.intervention-check strong,
+.intervention-check small {
+  display: block;
+  min-width: 0;
+}
+
+.intervention-check strong {
+  font-size: 13px;
+}
+
+.intervention-check small {
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.intervention-modal {
+  width: min(100%, 620px);
 }
 
 .student-registration-modal > p {
@@ -505,6 +689,15 @@ a.button {
     grid-template-columns: 1fr 1fr;
   }
 
+  .absence-warning {
+    grid-template-columns: auto 1fr;
+  }
+
+  .absence-warning dl {
+    min-width: 0;
+    grid-column: 1 / -1;
+  }
+
   .student-admin-list > article > .badge {
     justify-self: start;
   }
@@ -558,6 +751,26 @@ a.button {
 
   .student-admin-list {
     margin-bottom: 48px;
+  }
+
+  .absence-warning {
+    grid-template-columns: 1fr;
+    padding: 20px;
+  }
+
+  .absence-warning-mark {
+    width: 38px;
+    height: 38px;
+  }
+
+  .absence-warning dl,
+  .intervention-checks {
+    grid-template-columns: 1fr;
+  }
+
+  .intervention-heading {
+    align-items: flex-start;
+    flex-direction: column;
   }
 
   .admin-toast {

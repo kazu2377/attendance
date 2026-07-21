@@ -6,6 +6,7 @@ import {
   reportStatusLabels,
   reportTypeLabels,
 } from "@/lib/attendance/display";
+import { getAbsenceWarningState } from "@/lib/attendance/warnings";
 import { requireStudent } from "@/lib/auth/current-user";
 import { getStudentDashboardData } from "@/lib/dashboard/student";
 
@@ -39,6 +40,10 @@ export default async function DashboardPage() {
   }
 
   const { enrollment, summary, reports } = data;
+  const warningState = getAbsenceWarningState(
+    summary.actualAbsenceDays,
+    enrollment.absenceLimitDays,
+  );
   const progress =
     enrollment.absenceLimitDays > 0
       ? Math.min(
@@ -86,9 +91,9 @@ export default async function DashboardPage() {
                 <p>
                   現在の実欠席は
                   <strong>{formatDays(summary.actualAbsenceDays)}日</strong>
-                  です。判定時は小数を切り上げ、
+                  です。参考値の「切り上げ時」は
                   <strong>{summary.judgedAbsenceDays}日</strong>
-                  として計算されます。
+                  で、警告と退校基準は実欠席日数で判定します。
                 </p>
                 <div className="hero-actions">
                   <Link
@@ -148,6 +153,41 @@ export default async function DashboardPage() {
           </div>
           <div className="content-band">
             <div className="container">
+              {warningState.currentLevel ? (
+                <aside
+                  className={`absence-warning absence-warning-${warningState.currentLevel.key}`}
+                  role="alert"
+                  aria-labelledby="absence-warning-title"
+                >
+                  <div className="absence-warning-mark" aria-hidden="true">
+                    !
+                  </div>
+                  <div>
+                    <span className="eyebrow">ATTENDANCE NOTICE</span>
+                    <h2 id="absence-warning-title">
+                      {warningState.currentLevel.shortLabel}の対象です
+                    </h2>
+                    <p>{warningState.currentLevel.studentMessage}</p>
+                  </div>
+                  <dl>
+                    <div>
+                      <dt>実欠席</dt>
+                      <dd className="number">
+                        {formatDays(summary.actualAbsenceDays)}日
+                      </dd>
+                    </div>
+                    <div>
+                      <dt>今回の基準</dt>
+                      <dd className="number">
+                        {formatDays(
+                          warningState.currentLevel.thresholdDays,
+                        )}
+                        日以上
+                      </dd>
+                    </div>
+                  </dl>
+                </aside>
+              ) : null}
               <div className="section-heading">
                 <div>
                   <span className="eyebrow">YOUR ATTENDANCE</span>

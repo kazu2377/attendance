@@ -51,7 +51,30 @@ function getCookie(request: Request, name: string) {
 
 export function assertSameOrigin(request: Request) {
   const origin = request.headers.get("origin");
-  return !origin || origin === new URL(request.url).origin;
+  const requestOrigin = new URL(request.url).origin;
+  if (origin) {
+    return origin === requestOrigin;
+  }
+
+  // Some clients omit Origin. Modern browsers still send Fetch Metadata, so a
+  // missing Origin must not turn a cross-site mutation into an allowed request.
+  const fetchSite = request.headers.get("sec-fetch-site");
+  if (fetchSite) {
+    return fetchSite === "same-origin" || fetchSite === "none";
+  }
+
+  const referer = request.headers.get("referer");
+  if (referer) {
+    try {
+      return new URL(referer).origin === requestOrigin;
+    } catch {
+      return false;
+    }
+  }
+
+  // Preserve support for non-browser clients where none of these browser
+  // headers exist; cookie/session authorization is still required afterwards.
+  return true;
 }
 
 export function createSessionCookie(token: string) {

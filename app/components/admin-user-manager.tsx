@@ -2,6 +2,7 @@
 
 import { FormEvent, useState } from "react";
 import { useRouter } from "next/navigation";
+import { AdminInterventionChecklist } from "@/app/components/admin-intervention-checklist";
 import { formatDays } from "@/lib/attendance/display";
 import type { AdminCourse, AdminStudent } from "@/lib/dashboard/admin";
 
@@ -185,11 +186,21 @@ export function AdminUserManager({
         {students.length === 0 ? (
           <div className="empty-admin-row">登録済みの受講生はいません。</div>
         ) : (
-          students.map((student) => (
-            <article
-              className={student.reachedWithdrawalLine ? "danger-row" : undefined}
-              key={student.id}
-            >
+          students.map((student) => {
+            const hasUnhandledIntervention = student.interventions.some(
+              (item) => item.reached && !item.handled,
+            );
+            return (
+              <article
+                className={
+                  student.reachedWithdrawalLine
+                    ? "danger-row"
+                    : hasUnhandledIntervention
+                      ? "warning-row"
+                      : undefined
+                }
+                key={student.id}
+              >
               <div className="student-cell">
                 <span className="student-avatar">
                   {student.displayName.slice(0, 1)}
@@ -226,7 +237,7 @@ export function AdminUserManager({
                   日
                 </strong>
                 <small className="course-caption">
-                  判定 {student.judgedAbsenceDays}日
+                  切り上げ時 {student.judgedAbsenceDays}日
                 </small>
               </div>
               <span
@@ -236,6 +247,7 @@ export function AdminUserManager({
               >
                 {statusLabel(student.status)}
               </span>
+              <AdminInterventionChecklist student={student} />
               <div className="row-actions admin-action-grid">
                 {student.enrollmentId ? (
                   <button
@@ -279,8 +291,9 @@ export function AdminUserManager({
                   パスワード再設定
                 </button>
               </div>
-            </article>
-          ))
+              </article>
+            );
+          })
         )}
       </div>
       {selected && action ? (
