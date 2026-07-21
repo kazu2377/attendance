@@ -441,8 +441,8 @@ textarea:focus-visible {
   line-height: 1;
 }
 
-.number-xl span,
-.metric-card .number span {
+.number-xl span + span,
+.metric-card .number span + span {
   margin-left: 5px;
   font-family: var(--sans);
   font-size: 16px;

@@ -73,7 +73,7 @@ export function LoginForm({
         </div>
         <div className="login-preview" aria-hidden="true">
           <div className="preview-card preview-card-back">
-            <span>判定用欠席</span>
+            <span>切り上げ時</span>
             <strong>9日</strong>
           </div>
           <div className="preview-card">

@@ -136,7 +136,7 @@ export default async function DashboardPage() {
                     <span>{Math.round(progress)}%</span>
                   </div>
                   <div className="calculation-note">
-                    <span>判定用</span>
+                    <span>切り上げ時</span>
                     <strong className="number">
                       ⌈ {formatDays(summary.actualAbsenceDays)} ⌉ ={" "}
                       {summary.judgedAbsenceDays}日
@@ -178,7 +178,7 @@ export default async function DashboardPage() {
                 </article>
                 <article className="metric-card">
                   <div className="metric-icon">判</div>
-                  <span>判定用欠席</span>
+                  <span>切り上げ時</span>
                   <strong className="number">
                     <span>{summary.judgedAbsenceDays}</span>
                     <span>日</span>

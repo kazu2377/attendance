@@ -459,6 +459,18 @@ a.button {
   margin-top: 18px;
 }
 
+@media (min-width: 821px) {
+  .status-stack {
+    min-height: 500px;
+  }
+
+  .status-card-back {
+    right: 0;
+    width: min(100%, 460px);
+    transform: none;
+  }
+}
+
 @media (max-width: 820px) {
   body {
     padding-bottom: 76px;
