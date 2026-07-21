@@ -2,6 +2,7 @@ import {
   assertSameOrigin,
   getSessionUser,
 } from "@/lib/auth/session";
+import { auditAuthorizationDenied } from "@/lib/auth/security";
 import {
   jsonResponse,
   passwordChangeRequiredResponse,
@@ -29,6 +30,7 @@ export async function POST(request: Request) {
     return passwordChangeRequiredResponse();
   }
   if (user.role !== "student") {
+    await auditAuthorizationDenied(request, "attendance_report", user.id);
     return jsonResponse(
       { error: "生徒アカウントのみ提出できます。" },
       { status: 403 },

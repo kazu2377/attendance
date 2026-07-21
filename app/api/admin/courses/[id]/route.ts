@@ -2,6 +2,7 @@ import {
   assertSameOrigin,
   getSessionUser,
 } from "@/lib/auth/session";
+import { auditAuthorizationDenied } from "@/lib/auth/security";
 import {
   jsonResponse,
   passwordChangeRequiredResponse,
@@ -57,12 +58,11 @@ export async function PATCH(
 
   const supabase = getSupabaseServerClient();
   if (user.role !== "admin") {
-    await supabase.from("audit_logs").insert({
-      actor_user_id: user.id,
-      action: "authorization.denied",
-      resource_type: "admin_course_management",
-      metadata: { route: `/api/admin/courses/${id}` },
-    });
+    await auditAuthorizationDenied(
+      request,
+      "admin_course_management",
+      user.id,
+    );
     return jsonResponse(
       { error: "管理者権限が必要です。" },
       { status: 403 },
@@ -157,6 +157,13 @@ export async function PATCH(
   });
 
   if (error) {
+    if (error.code === "42501") {
+      await auditAuthorizationDenied(
+        request,
+        "admin_course_management",
+        user.id,
+      );
+    }
     const status =
       error.code === "23505"
         ? 409

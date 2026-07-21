@@ -1,5 +1,6 @@
 import { hashPassword } from "@/lib/auth/password";
 import { assertSameOrigin, getSessionUser } from "@/lib/auth/session";
+import { auditAuthorizationDenied } from "@/lib/auth/security";
 import {
   jsonResponse,
   passwordChangeRequiredResponse,
@@ -44,12 +45,7 @@ export async function POST(request: Request) {
 
   const supabase = getSupabaseServerClient();
   if (user.role !== "admin") {
-    await supabase.from("audit_logs").insert({
-      actor_user_id: user.id,
-      action: "authorization.denied",
-      resource_type: "admin_user_lifecycle",
-      metadata: { route: "/api/admin/users" },
-    });
+    await auditAuthorizationDenied(request, "admin_user_lifecycle", user.id);
     return jsonResponse({ error: "管理者権限が必要です。" }, { status: 403 });
   }
 
@@ -107,6 +103,9 @@ export async function POST(request: Request) {
   });
 
   if (error) {
+    if (error.code === "42501") {
+      await auditAuthorizationDenied(request, "admin_user_lifecycle", user.id);
+    }
     // 42501: 権限不足 / 自己操作 / 最後の admin 保護、P0002: 対象不明、
     // 22023: 不正な入力値。
     const status =

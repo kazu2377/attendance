@@ -1,98 +1,54 @@
-# vinext-starter
+# Attend
 
-A clean full-stack starter running on
-[vinext](https://github.com/cloudflare/vinext), with optional Cloudflare D1 and
-Drizzle support.
+訓練期間中の欠席・遅刻・早退・公欠を管理するNext.jsアプリです。生徒は届出と残日数を確認でき、管理者は生徒、訓練条件、コース、届出を管理できます。
 
-## Prerequisites
+## 必要環境
 
 - Node.js `>=22.13.0`
+- Supabase PostgreSQL
+- 本番ホスティング: Vercel
 
-## Quick Start
+## ローカル開発
 
 ```bash
 npm install
+cp .env.example .env.local
 npm run dev
-npm run build
 ```
 
-This starter does not use `wrangler.jsonc`.
+`.env.local`には少なくとも次を設定します。
 
-## Included Shape
+- `SUPABASE_URL`
+- `SUPABASE_SECRET_KEY`
+- `IP_HASH_SECRET`（32文字以上のランダム値）
 
-- edit site code under `app/`
-- `.openai/hosting.json` declares optional Sites D1 and R2 bindings
-- `vite.config.ts` simulates declared bindings for local development
-- `db/schema.ts` starts intentionally empty
-- `examples/d1/` contains an optional D1 example surface
-- `drizzle.config.ts` supports local migration generation when needed
+Supabaseの秘密鍵と`IP_HASH_SECRET`はサーバー専用です。`NEXT_PUBLIC_`を付けず、ブラウザへ公開しないでください。
 
-## Workspace Auth Headers
+## コマンド
 
-OpenAI workspace sites can read the current user's email from
-`oai-authenticated-user-email`.
+- `npm run dev`: Next.js開発サーバー
+- `npm run build`: Vercelと同じNext.js本番ビルド
+- `npm start`: Next.js本番サーバー
+- `npm test`: worker互換ビルドと全自動テスト
+- `npm run lint`: ESLint
+- `npm run build:worker`: 既存のvinext/Cloudflare Worker互換ビルド
 
-SIWC-authenticated workspace sites may also receive
-`oai-authenticated-user-full-name` when the user's SIWC profile has a non-empty
-`name` claim. The full-name value is percent-encoded UTF-8 and is accompanied by
-`oai-authenticated-user-full-name-encoding: percent-encoded-utf-8`.
+## Vercelへの公開
 
-Treat the full name as optional and fall back to email when it is absent:
+1. GitリポジトリをVercelへ接続し、Framework Presetを`Next.js`にします。
+2. ProductionとPreviewへ`.env.example`記載の環境変数を登録します。
+3. Previewでログイン、権限境界、訓練条件変更、届出集計を確認します。
+4. Supabaseマイグレーションを番号順に適用してからProductionへ昇格します。
 
-```tsx
-import { headers } from "next/headers";
+Vercelでは`x-vercel-forwarded-for`を使い、ログイン回数制限をSupabaseで共有します。`IP_HASH_SECRET`が本番で未設定の場合、IPの生値を保存しないためログイン処理は安全側に停止します。
 
-export default async function Home() {
-  const requestHeaders = await headers();
-  const email = requestHeaders.get("oai-authenticated-user-email");
-  const encodedFullName = requestHeaders.get("oai-authenticated-user-full-name");
-  const fullName =
-    encodedFullName &&
-    requestHeaders.get("oai-authenticated-user-full-name-encoding") ===
-      "percent-encoded-utf-8"
-      ? decodeURIComponent(encodedFullName)
-      : null;
+## データベース
 
-  const displayName = fullName ?? email;
-  // ...
-}
-```
+SQLは[`supabase/migrations`](./supabase/migrations)にあります。新しい環境ではファイル名順に適用してください。本番適用前にはバックアップを取得し、Previewと分離した環境で検証してください。
 
-## Optional Dispatch-Owned ChatGPT Sign-In
+認証はSupabase Authではなく独自テーブル方式です。Supabaseへの接続はRoute HandlerとServer Componentだけから行います。
 
-Import the ready-to-use helpers from `app/chatgpt-auth.ts` when the site needs
-optional or required ChatGPT sign-in:
+## 仕様と進捗
 
-- Use `getChatGPTUser()` for optional signed-in UI.
-- Use `requireChatGPTUser(returnTo)` for server-rendered pages that should send
-  anonymous visitors through Sign in with ChatGPT.
-- Use `chatGPTSignInPath(returnTo)` and `chatGPTSignOutPath(returnTo)` for
-  browser links or actions.
-- Pass a same-origin relative `returnTo` path for the destination after sign-in
-  or sign-out. The helper validates and safely encodes it.
-- Mark protected pages with `export const dynamic = "force-dynamic"` because
-  they depend on per-request identity headers.
-
-Dispatch owns `/signin-with-chatgpt`, `/signout-with-chatgpt`, `/callback`, the
-OAuth cookies, and identity header injection. Do not implement app routes for
-those reserved paths. Routes that do not import and call the helper remain
-anonymous-compatible.
-
-SIWC establishes identity only; it does not prove workspace membership. Use the
-Sites hosting platform's access policy controls for workspace-wide restrictions,
-or enforce explicit server-side membership or allowlist checks.
-
-Use SIWC for account pages, user-specific dashboards, saved records, and write
-actions tied to the current ChatGPT user. Leave public content anonymous.
-
-## Useful Commands
-
-- `npm run dev`: start local development
-- `npm run build`: verify the vinext build output
-- `npm test`: build the starter and verify its rendered loading skeleton
-- `npm run db:generate`: generate Drizzle migrations after schema changes
-
-## Learn More
-
-- [vinext Documentation](https://github.com/cloudflare/vinext)
-- [Drizzle D1 Guide](https://orm.drizzle.team/docs/get-started/d1-new)
+- [`SPEC.md`](./SPEC.md): 要件とデータ設計
+- [`TASK.md`](./TASK.md): 実装状況と本番前チェック

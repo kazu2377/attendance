@@ -2,6 +2,7 @@ import {
   assertSameOrigin,
   getSessionUser,
 } from "@/lib/auth/session";
+import { auditAuthorizationDenied } from "@/lib/auth/security";
 import {
   jsonResponse,
   passwordChangeRequiredResponse,
@@ -31,7 +32,7 @@ function serializeCourse(row: CourseRow) {
   };
 }
 
-async function requireAdminActor(request: Request, route: string) {
+async function requireAdminActor(request: Request) {
   if (!assertSameOrigin(request)) {
     return {
       error: jsonResponse(
@@ -51,12 +52,11 @@ async function requireAdminActor(request: Request, route: string) {
 
   const supabase = getSupabaseServerClient();
   if (user.role !== "admin") {
-    await supabase.from("audit_logs").insert({
-      actor_user_id: user.id,
-      action: "authorization.denied",
-      resource_type: "admin_course_management",
-      metadata: { route },
-    });
+    await auditAuthorizationDenied(
+      request,
+      "admin_course_management",
+      user.id,
+    );
     return {
       error: jsonResponse(
         { error: "管理者権限が必要です。" },
@@ -69,7 +69,7 @@ async function requireAdminActor(request: Request, route: string) {
 }
 
 export async function GET(request: Request) {
-  const context = await requireAdminActor(request, "/api/admin/courses");
+  const context = await requireAdminActor(request);
   if (context.error) {
     return context.error;
   }
@@ -95,7 +95,7 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
-  const context = await requireAdminActor(request, "/api/admin/courses");
+  const context = await requireAdminActor(request);
   if (context.error) {
     return context.error;
   }
@@ -137,6 +137,13 @@ export async function POST(request: Request) {
   });
 
   if (error) {
+    if (error.code === "42501") {
+      await auditAuthorizationDenied(
+        request,
+        "admin_course_management",
+        user.id,
+      );
+    }
     const status =
       error.code === "23505"
         ? 409

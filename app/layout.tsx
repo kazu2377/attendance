@@ -13,7 +13,7 @@ export async function generateMetadata(): Promise<Metadata> {
     requestHeaders.get("host") ??
     "attend-absence-demo.jtths474.chatgpt.site";
   const protocol = requestHeaders.get("x-forwarded-proto") ?? "https";
-  const imageUrl = `${protocol}://${host}/og.png`;
+  const imageUrl = `${protocol}://${host}/og.svg`;
 
   return {
     title,
@@ -22,7 +22,7 @@ export async function generateMetadata(): Promise<Metadata> {
       title,
       description,
       type: "website",
-      images: [{ url: imageUrl, width: 1662, height: 946, alt: title }],
+      images: [{ url: imageUrl, width: 1200, height: 630, alt: title }],
     },
     twitter: {
       card: "summary_large_image",

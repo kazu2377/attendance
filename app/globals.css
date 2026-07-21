@@ -1,4 +1,4 @@
-@import url("/mockup/styles.css");
+@import "../public/mockup/styles.css";
 
 html,
 body {

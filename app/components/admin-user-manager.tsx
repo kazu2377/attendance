@@ -3,12 +3,18 @@
 import { FormEvent, useState } from "react";
 import { useRouter } from "next/navigation";
 import { formatDays } from "@/lib/attendance/display";
-import type { AdminStudent } from "@/lib/dashboard/admin";
+import type { AdminCourse, AdminStudent } from "@/lib/dashboard/admin";
 
-type UserAction = "suspend" | "graduate" | "withdraw" | "reset_password";
+type UserAction =
+  | "edit_enrollment"
+  | "suspend"
+  | "graduate"
+  | "withdraw"
+  | "reset_password";
 
 function actionTitle(action: UserAction) {
   return {
+    edit_enrollment: "訓練条件を変更する",
     suspend: "受講生を利用停止する",
     graduate: "受講生を修了にする",
     withdraw: "受講生を退校にする",
@@ -18,6 +24,8 @@ function actionTitle(action: UserAction) {
 
 function actionNote(action: UserAction) {
   return {
+    edit_enrollment:
+      "変更内容は現在の訓練条件に反映され、変更前後の値と変更理由が監査ログに保存されます。既存の届出が期間外になる変更はできません。",
     suspend:
       "利用停止すると、この受講生はログインできなくなり、現在有効な全セッションが即時失効します。",
     graduate:
@@ -39,11 +47,23 @@ function statusLabel(status: string) {
   return labels[status] ?? status;
 }
 
-export function AdminUserManager({ students }: { students: AdminStudent[] }) {
+export function AdminUserManager({
+  students,
+  courses,
+}: {
+  students: AdminStudent[];
+  courses: AdminCourse[];
+}) {
   const router = useRouter();
   const [selected, setSelected] = useState<AdminStudent | null>(null);
   const [action, setAction] = useState<UserAction | null>(null);
   const [newPassword, setNewPassword] = useState("");
+  const [courseId, setCourseId] = useState("");
+  const [durationMonths, setDurationMonths] = useState(1);
+  const [startDate, setStartDate] = useState("");
+  const [endDate, setEndDate] = useState("");
+  const [absenceLimitDays, setAbsenceLimitDays] = useState(0.5);
+  const [changeReason, setChangeReason] = useState("");
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
@@ -51,6 +71,32 @@ export function AdminUserManager({ students }: { students: AdminStudent[] }) {
   function openAction(student: AdminStudent, nextAction: UserAction) {
     setSelected(student);
     setAction(nextAction);
+    setNewPassword("");
+    setError("");
+  }
+
+  function openEnrollmentEdit(student: AdminStudent) {
+    if (
+      !student.enrollmentId ||
+      !student.courseId ||
+      !student.durationMonths ||
+      !student.startDate ||
+      !student.endDate ||
+      student.absenceLimitDays === null ||
+      !student.enrollmentUpdatedAt
+    ) {
+      setMessage("");
+      setError("この受講生には変更できる訓練条件がありません。");
+      return;
+    }
+    setSelected(student);
+    setAction("edit_enrollment");
+    setCourseId(student.courseId);
+    setDurationMonths(student.durationMonths);
+    setStartDate(student.startDate);
+    setEndDate(student.endDate);
+    setAbsenceLimitDays(student.absenceLimitDays);
+    setChangeReason("");
     setNewPassword("");
     setError("");
   }
@@ -70,15 +116,36 @@ export function AdminUserManager({ students }: { students: AdminStudent[] }) {
     setError("");
     setMessage("");
     try {
-      const response = await fetch("/api/admin/users", {
-        method: "POST",
+      if (action === "edit_enrollment" && !selected.enrollmentId) {
+        throw new Error("変更できる訓練条件がありません。");
+      }
+      const editingEnrollment = action === "edit_enrollment";
+      const response = await fetch(
+        editingEnrollment
+          ? `/api/admin/enrollments/${selected.enrollmentId}`
+          : "/api/admin/users",
+        {
+        method: editingEnrollment ? "PATCH" : "POST",
         credentials: "same-origin",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          targetUserId: selected.id,
-          action,
-          ...(action === "reset_password" ? { newPassword } : {}),
-        }),
+        body: JSON.stringify(
+          editingEnrollment
+            ? {
+                targetUserId: selected.id,
+                courseId,
+                durationMonths,
+                startDate,
+                endDate,
+                absenceLimitDays,
+                changeReason,
+                expectedUpdatedAt: selected.enrollmentUpdatedAt,
+              }
+            : {
+                targetUserId: selected.id,
+                action,
+                ...(action === "reset_password" ? { newPassword } : {}),
+              },
+        ),
       });
       const data = await response.json().catch(() => ({}));
       if (!response.ok) {
@@ -170,6 +237,15 @@ export function AdminUserManager({ students }: { students: AdminStudent[] }) {
                 {statusLabel(student.status)}
               </span>
               <div className="row-actions admin-action-grid">
+                {student.enrollmentId ? (
+                  <button
+                    className="button button-secondary"
+                    type="button"
+                    onClick={() => openEnrollmentEdit(student)}
+                  >
+                    訓練条件を変更
+                  </button>
+                ) : null}
                 {student.status === "active" ? (
                   <>
                     <button
@@ -237,7 +313,94 @@ export function AdminUserManager({ students }: { students: AdminStudent[] }) {
                 {selected.loginId}・{statusLabel(selected.status)}
               </span>
             </div>
-            {action === "reset_password" ? (
+            {action === "edit_enrollment" ? (
+              <div className="management-fields">
+                <label>
+                  コース
+                  <select
+                    value={courseId}
+                    onChange={(event) => setCourseId(event.target.value)}
+                    required
+                  >
+                    {selected.courseId &&
+                    !courses.some((course) => course.id === selected.courseId) ? (
+                      <option value={selected.courseId}>
+                        {selected.courseName ?? "現在のコース"}（利用停止中）
+                      </option>
+                    ) : null}
+                    {courses.map((course) => (
+                      <option value={course.id} key={course.id}>
+                        {course.name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <div className="field-grid">
+                  <label>
+                    訓練期間（月）
+                    <input
+                      type="number"
+                      min={1}
+                      max={60}
+                      step={1}
+                      value={durationMonths}
+                      onChange={(event) =>
+                        setDurationMonths(Number(event.target.value))
+                      }
+                      required
+                    />
+                  </label>
+                  <label>
+                    欠席上限（日）
+                    <input
+                      type="number"
+                      min={0.5}
+                      max={366}
+                      step={0.5}
+                      value={absenceLimitDays}
+                      onChange={(event) =>
+                        setAbsenceLimitDays(Number(event.target.value))
+                      }
+                      required
+                    />
+                  </label>
+                </div>
+                <div className="field-grid">
+                  <label>
+                    訓練開始日
+                    <input
+                      type="date"
+                      value={startDate}
+                      max={endDate}
+                      onChange={(event) => setStartDate(event.target.value)}
+                      required
+                    />
+                  </label>
+                  <label>
+                    訓練終了日
+                    <input
+                      type="date"
+                      value={endDate}
+                      min={startDate}
+                      onChange={(event) => setEndDate(event.target.value)}
+                      required
+                    />
+                  </label>
+                </div>
+                <label>
+                  変更理由
+                  <textarea
+                    value={changeReason}
+                    minLength={1}
+                    maxLength={500}
+                    rows={3}
+                    onChange={(event) => setChangeReason(event.target.value)}
+                    placeholder="例: 訓練日程の変更に伴う期間延長"
+                    required
+                  />
+                </label>
+              </div>
+            ) : action === "reset_password" ? (
               <label className="management-reason">
                 新しいパスワード
                 <input
@@ -276,7 +439,11 @@ export function AdminUserManager({ students }: { students: AdminStudent[] }) {
                 type="submit"
                 disabled={pending}
               >
-                {pending ? "処理中…" : "実行する"}
+                {pending
+                  ? "処理中…"
+                  : action === "edit_enrollment"
+                    ? "変更を保存"
+                    : "実行する"}
               </button>
             </div>
           </form>

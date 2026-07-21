@@ -4,6 +4,10 @@ import {
   createSessionCookie,
   generateSessionMaterial,
 } from "@/lib/auth/session";
+import {
+  consumeLoginRateLimit,
+  writeSecurityAudit,
+} from "@/lib/auth/security";
 import { jsonResponse } from "@/lib/http/response";
 import { getSupabaseServerClient } from "@/lib/supabase/server";
 
@@ -25,10 +29,42 @@ export async function POST(request: Request) {
     return jsonResponse({ error: "不正なリクエストです。" }, { status: 403 });
   }
 
+  let rateLimit: Awaited<ReturnType<typeof consumeLoginRateLimit>>;
+  try {
+    rateLimit = await consumeLoginRateLimit(request);
+  } catch {
+    return jsonResponse(
+      { error: "ログイン処理を一時的に利用できません。" },
+      { status: 503, headers: { "Retry-After": "60" } },
+    );
+  }
+
+  if (!rateLimit.allowed) {
+    if (rateLimit.shouldAudit) {
+      await writeSecurityAudit(request, {
+        action: "auth.login_rate_limited",
+        resourceType: "authentication",
+        metadata: { retryAfterSeconds: rateLimit.retryAfterSeconds },
+      });
+    }
+    return jsonResponse(
+      { error: "ログイン試行が多すぎます。しばらく待ってからお試しください。" },
+      {
+        status: 429,
+        headers: { "Retry-After": String(rateLimit.retryAfterSeconds) },
+      },
+    );
+  }
+
   let body: { loginId?: unknown; password?: unknown };
   try {
     body = await request.json();
   } catch {
+    await writeSecurityAudit(request, {
+      action: "auth.login_failed",
+      resourceType: "authentication",
+      metadata: { category: "invalid_request" },
+    });
     return jsonResponse(
       { error: "IDまたはパスワードが正しくありません。" },
       { status: 400 },
@@ -83,6 +119,13 @@ export async function POST(request: Request) {
         .eq("id", user.id);
     }
 
+    await writeSecurityAudit(request, {
+      actorUserId: user?.id,
+      action: "auth.login_failed",
+      resourceType: "authentication",
+      metadata: { category: "credentials" },
+    });
+
     return authFailureResponse();
   }
 
@@ -106,6 +149,12 @@ export async function POST(request: Request) {
     // 資格情報が発行直前に変化した（40001）・停止された（42501）場合も、
     // 列挙不可能な統一失敗応答に落とす。
     if (sessionError?.code === "40001" || sessionError?.code === "42501") {
+      await writeSecurityAudit(request, {
+        actorUserId: user.id,
+        action: "auth.login_failed",
+        resourceType: "authentication",
+        metadata: { category: "credentials" },
+      });
       return authFailureResponse();
     }
     return jsonResponse(

@@ -60,7 +60,7 @@ export default async function AdminPage() {
                 登録済み {data.students.length}名・利用中 {data.studentCount}名
               </p>
             </div>
-            <AdminUserManager students={data.students} />
+            <AdminUserManager students={data.students} courses={data.courses} />
             <div className="split-heading">
               <div>
                 <span className="eyebrow">REPORT MANAGEMENT</span>
@@ -73,9 +73,9 @@ export default async function AdminPage() {
             <div className="training-settings">
               <div className="settings-copy">
                 <span className="eyebrow">AUDIT TRAIL</span>
-                <h2>最近の管理操作</h2>
+                <h2>最近の操作とセキュリティイベント</h2>
                 <p>
-                  届出管理と生徒登録の実行者・対象・変更内容を保存します。
+                  管理操作に加え、ログイン失敗、ログアウト、権限拒否も保存します。
                 </p>
               </div>
               <div className="audit-list">
@@ -116,6 +116,12 @@ function auditActionLabel(action: string) {
     "attendance_report.adjusted": "届出を修正",
     "attendance_report.cancelled": "届出を取消",
     "student.created": "生徒と訓練条件を登録",
+    "student.enrollment_updated": "訓練条件を変更",
+    "auth.login": "ログイン",
+    "auth.login_failed": "ログイン失敗",
+    "auth.login_rate_limited": "ログイン試行を制限",
+    "auth.logout": "ログアウト",
+    "authorization.denied": "権限のない操作を拒否",
     "auth.initial_password_changed": "初回パスワードを変更",
     "user.suspended": "受講生を利用停止",
     "user.graduated": "受講生を修了",

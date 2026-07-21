@@ -1,8 +1,33 @@
 import "server-only";
 
-import { createClient } from "@supabase/supabase-js";
+import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 
-let serverClient: ReturnType<typeof createClient> | undefined;
+// This project currently maintains its schema in SQL migrations rather than a
+// generated supabase.ts file. Keep the ungenerated surface isolated here so
+// RPC argument objects remain type-checkable in the Vercel/Next.js build.
+/* eslint-disable @typescript-eslint/no-explicit-any */
+type UntypedRow = Record<string, any>;
+type ServerDatabase = {
+  public: {
+    Tables: Record<
+      string,
+      {
+        Row: UntypedRow;
+        Insert: UntypedRow;
+        Update: UntypedRow;
+        Relationships: any[];
+      }
+    >;
+    Views: Record<string, { Row: UntypedRow; Relationships: any[] }>;
+    Functions: Record<
+      string,
+      { Args: Record<string, unknown>; Returns: any }
+    >;
+  };
+};
+/* eslint-enable @typescript-eslint/no-explicit-any */
+
+let serverClient: SupabaseClient<ServerDatabase> | undefined;
 
 export function getSupabaseServerClient() {
   if (serverClient) {
@@ -20,7 +45,7 @@ export function getSupabaseServerClient() {
     );
   }
 
-  serverClient = createClient(supabaseUrl, secretKey, {
+  serverClient = createClient<ServerDatabase>(supabaseUrl, secretKey, {
     auth: {
       autoRefreshToken: false,
       detectSessionInUrl: false,

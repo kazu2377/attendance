@@ -19,7 +19,6 @@ type AdminReportRow = {
   reason: string;
   note: string | null;
   status: string;
-  passwordChangeRequired: boolean;
   submitted_at: string;
   attendance_report_periods: Array<{ period_number: number }>;
 };
@@ -47,6 +46,7 @@ type AdminEnrollmentRow = {
   end_date: string;
   absence_limit_days: number | string;
   status: string;
+  updated_at: string;
 };
 
 type AdminCourseRow = {
@@ -98,6 +98,7 @@ export type AdminStudent = {
   displayName: string;
   status: string;
   enrollmentId: string | null;
+  courseId: string | null;
   courseName: string | null;
   durationMonths: number | null;
   startDate: string | null;
@@ -106,6 +107,7 @@ export type AdminStudent = {
   actualAbsenceDays: number;
   judgedAbsenceDays: number;
   reachedWithdrawalLine: boolean;
+  enrollmentUpdatedAt: string | null;
 };
 
 export type AdminDashboardData = {
@@ -154,7 +156,7 @@ export async function getAdminDashboardData(): Promise<AdminDashboardData> {
     supabase
       .from("training_enrollments")
       .select(
-        "id,user_id,course_id,course_name_snapshot,duration_months,start_date,end_date,absence_limit_days,status",
+        "id,user_id,course_id,course_name_snapshot,duration_months,start_date,end_date,absence_limit_days,status,updated_at",
       )
       .eq("status", "active")
       .order("created_at", { ascending: false }),
@@ -186,6 +188,11 @@ export async function getAdminDashboardData(): Promise<AdminDashboardData> {
         "attendance_report.adjusted",
         "attendance_report.cancelled",
         "student.created",
+        "student.enrollment_updated",
+        "auth.login_failed",
+        "auth.login_rate_limited",
+        "auth.logout",
+        "authorization.denied",
         "auth.initial_password_changed",
         "user.suspended",
         "user.graduated",
@@ -216,7 +223,7 @@ export async function getAdminDashboardData(): Promise<AdminDashboardData> {
   const users = (usersResult.data ?? []) as AdminUserRow[];
   const courses = (coursesResult.data ?? []) as AdminCourseRow[];
   const enrollments = (enrollmentsResult.data ?? []) as AdminEnrollmentRow[];
-  const reports = (reportsResult.data ?? []) as AdminReportRow[];
+  const reports = (reportsResult.data ?? []) as unknown as AdminReportRow[];
   const summaries = (summaryResult.data ?? []) as AdminSummaryRow[];
   const auditLogs = (auditResult.data ?? []) as AdminAuditRow[];
   const userMap = new Map(users.map((user) => [user.id, user]));
@@ -260,6 +267,7 @@ export async function getAdminDashboardData(): Promise<AdminDashboardData> {
           status: student.status,
           passwordChangeRequired: student.password_change_required,
           enrollmentId: enrollment?.id ?? null,
+          courseId: enrollment?.course_id ?? null,
           courseName: enrollment?.course_name_snapshot ?? null,
           durationMonths: enrollment?.duration_months ?? null,
           startDate: enrollment?.start_date ?? null,
@@ -271,6 +279,7 @@ export async function getAdminDashboardData(): Promise<AdminDashboardData> {
           judgedAbsenceDays: Number(summary?.judged_absence_days ?? 0),
           reachedWithdrawalLine:
             summary?.reached_withdrawal_line ?? false,
+          enrollmentUpdatedAt: enrollment?.updated_at ?? null,
         };
       })
       .sort((left, right) =>

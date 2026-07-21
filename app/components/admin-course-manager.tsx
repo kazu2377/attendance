@@ -81,7 +81,7 @@ export function AdminCourseManager({
       // eslint-disable-next-line react-hooks/set-state-in-effect
       void loadCourses();
     }
-  }, []);
+  }, [initialCourses]);
 
   function openCreate() {
     setMode("create");

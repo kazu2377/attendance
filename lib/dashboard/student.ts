@@ -100,7 +100,7 @@ export async function getStudentDashboardData(
       Number(row.absence_days),
     ]),
   );
-  const reports = ((reportsResult.data ?? []) as ReportRow[]).map((report) => ({
+  const reports = ((reportsResult.data ?? []) as unknown as ReportRow[]).map((report) => ({
     id: report.id,
     attendanceDate: report.attendance_date,
     reportType: report.report_type,
