@@ -1,0 +1,57 @@
+name: バグ報告
+description: 再現可能な不具合を報告します
+title: "[Bug]: "
+labels:
+  - bug
+body:
+  - type: markdown
+    attributes:
+      value: |
+        ご報告ありがとうございます。脆弱性は公開Issueへ書かず、Security Policyの手順で非公開報告してください。個人情報や秘密値も記載しないでください。
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: 事前確認
+      options:
+        - label: 同じ内容のIssueがないことを確認しました
+          required: true
+        - label: セキュリティ脆弱性の報告ではありません
+          required: true
+        - label: 個人情報、パスワード、Cookie、APIキーを含めていません
+          required: true
+  - type: textarea
+    id: summary
+    attributes:
+      label: 不具合の概要
+      description: 何が起きたかを簡潔に記載してください。
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: 再現手順
+      description: 最小限の手順を番号付きで記載してください。
+      placeholder: |
+        1. …を開く
+        2. …を入力する
+        3. …が表示される
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: 期待する動作
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: 実行環境
+      description: OS、ブラウザ、Node.js、デプロイ先、対象コミットなどを記載してください。
+    validations:
+      required: true
+  - type: textarea
+    id: additional
+    attributes:
+      label: 補足
+      description: 匿名化したログやスクリーンショットがあれば追加してください。

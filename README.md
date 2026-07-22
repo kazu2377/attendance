@@ -4,6 +4,19 @@
 
 本番構成は **Next.js + Vercel + Supabase PostgreSQL** を前提としています。認証・認可、欠席集計、管理操作はサーバー側で確定し、ブラウザからSupabaseへ直接接続しない設計です。
 
+このプロジェクトは[MIT License](./LICENSE)で公開しているオープンソースソフトウェアです。学校、職業訓練、研修などの用途に合わせて、自由に利用・改変・再配布できます。
+
+## OSSとしての利用
+
+Attendはセルフホスト型のWebアプリケーションです。このリポジトリ自体がホスティングサービスを提供するものではないため、利用者がSupabaseとVercelなどの実行環境を用意して運用します。
+
+- 個人・法人、営利・非営利を問わず利用できます。
+- Forkして、組織固有のコース、欠席基準、届出項目、デザインへ変更できます。
+- 導入事例、バグ報告、機能提案、ドキュメント改善、Pull Requestを歓迎します。
+- MIT Licenseの条件に従い、著作権表示とライセンス文を残してください。
+
+現在の欠席換算や警告基準は、日本の職業訓練校を想定した実装例です。各組織の規程、契約、個人情報保護方針、適用法令を確認し、必要に応じて変更してください。ソフトウェアは現状有姿で提供され、特定組織の制度への適合や無停止運用を保証するものではありません。
+
 ## システム概要
 
 ### 受講生向け機能
@@ -236,6 +249,21 @@ npm run dev
 
 最新の実装状況と未完了項目は [`TASK.md`](./TASK.md) を参照してください。
 
+## コントリビューション
+
+IssueとPull Requestを歓迎します。
+
+- バグ報告: [Bug report](https://github.com/kazu2377/attendance/issues/new?template=bug_report.yml)
+- 機能提案: [Feature request](https://github.com/kazu2377/attendance/issues/new?template=feature_request.yml)
+- 開発・提出手順: [`CONTRIBUTING.md`](./CONTRIBUTING.md)
+- 脆弱性の報告: [`SECURITY.md`](./SECURITY.md)
+
+大きな変更は実装前にIssueで相談してください。脆弱性、認証情報、個人情報は公開Issueへ投稿せず、Security Policyに記載した非公開窓口を利用してください。
+
+## ライセンス
+
+[MIT License](./LICENSE)です。利用、複製、変更、結合、公開、配布、サブライセンス、販売が可能です。詳しい条件と免責事項はライセンス本文を確認してください。
+
 ## ディレクトリ構成
 
 ```text
@@ -253,5 +281,8 @@ worker/                 Vinext / Cloudflare Worker互換エントリ
 
 - [`SPEC.md`](./SPEC.md): 業務要件、画面、データ設計、セキュリティ要件
 - [`TASK.md`](./TASK.md): 実装状況、本番前チェック、更新履歴
+- [`CONTRIBUTING.md`](./CONTRIBUTING.md): 開発参加とPull Requestの手順
+- [`SECURITY.md`](./SECURITY.md): 脆弱性の非公開報告とセキュリティポリシー
+- [`LICENSE`](./LICENSE): MIT License
 - [`.env.example`](./.env.example): 環境変数のひな形
 - [`supabase/migrations`](./supabase/migrations): データベース定義

@@ -1,7 +1,25 @@
 {
-  "name": "site-creator-vinext-starter",
+  "name": "attend",
   "version": "0.1.0",
   "private": true,
+  "description": "職業訓練校向けのオープンソース欠席管理システム",
+  "license": "MIT",
+  "author": "kazu2377",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/kazu2377/attendance.git"
+  },
+  "bugs": {
+    "url": "https://github.com/kazu2377/attendance/issues"
+  },
+  "homepage": "https://github.com/kazu2377/attendance#readme",
+  "keywords": [
+    "attendance",
+    "school",
+    "nextjs",
+    "supabase",
+    "open-source"
+  ],
   "engines": {
     "node": ">=22.13.0"
   },
