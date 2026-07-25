@@ -25,6 +25,10 @@
   },
   "scripts": {
     "dev": "next dev",
+    "mobile": "npm --prefix mobile start",
+    "mobile:ios": "npm --prefix mobile run ios",
+    "mobile:android": "npm --prefix mobile run android",
+    "mobile:web": "npm --prefix mobile run web",
     "build": "next build",
     "start": "next start",
     "dev:worker": "WRANGLER_LOG_PATH=.wrangler/wrangler.log vinext dev",
