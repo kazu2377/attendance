@@ -1,31 +1,53 @@
+import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { Alert, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import {
+  ActivityIndicator,
+  Alert,
+  Pressable,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from 'react-native';
 
 import { Card, MobileScreen } from '@/components/mobile-screen';
 import { Spacing } from '@/constants/theme';
-import { type ReportType, reportTypeLabels } from '@/data/mock-attendance';
+import { useAuth } from '@/context/auth-context';
 import { useTheme } from '@/hooks/use-theme';
+import { type ReportType, reportTypeLabels } from '@/types/api';
 
 const reportTypes: ReportType[] = ['absent', 'late', 'early_leave', 'public_absence'];
 
 function todayInJapan() {
-  return new Intl.DateTimeFormat('ja-JP', {
+  const parts = new Intl.DateTimeFormat('en-US', {
     timeZone: 'Asia/Tokyo',
     year: 'numeric',
-    month: 'long',
-    day: 'numeric',
-    weekday: 'short',
-  }).format(new Date());
+    month: '2-digit',
+    day: '2-digit',
+  }).formatToParts(new Date());
+  const value = Object.fromEntries(parts.map((part) => [part.type, part.value]));
+  return `${value.year}-${value.month}-${value.day}`;
+}
+
+function formatDateRange(startDate?: string, endDate?: string) {
+  if (!startDate || !endDate) return '';
+  return `提出可能期間：${startDate} 〜 ${endDate}`;
 }
 
 export default function ReportScreen() {
   const theme = useTheme();
+  const { dashboard, submitReport, busy } = useAuth();
+  const [attendanceDate, setAttendanceDate] = useState(todayInJapan);
   const [type, setType] = useState<ReportType>('absent');
   const [periods, setPeriods] = useState<number[]>([]);
   const [reason, setReason] = useState('');
   const [note, setNote] = useState('');
-  const [submitted, setSubmitted] = useState(false);
-  const dateLabel = useMemo(todayInJapan, []);
+  const [error, setError] = useState<string | null>(null);
+  const enrollment = dashboard?.enrollment;
+  const dateRange = useMemo(
+    () => formatDateRange(enrollment?.startDate, enrollment?.endDate),
+    [enrollment?.endDate, enrollment?.startDate],
+  );
 
   function togglePeriod(period: number) {
     setPeriods((current) =>
@@ -33,15 +55,39 @@ export default function ReportScreen() {
         ? current.filter((value) => value !== period)
         : [...current, period].sort((a, b) => a - b),
     );
-    setSubmitted(false);
+    setError(null);
   }
 
-  function submit() {
+  async function submit() {
+    if (!/^\d{4}-\d{2}-\d{2}$/u.test(attendanceDate)) {
+      Alert.alert('日付を確認してください', '日付は YYYY-MM-DD 形式で入力してください。');
+      return;
+    }
     if (periods.length === 0 || reason.trim().length === 0) {
       Alert.alert('入力を確認してください', '対象時限と理由を入力してください。');
       return;
     }
-    setSubmitted(true);
+
+    setError(null);
+    try {
+      await submitReport({
+        attendanceDate,
+        reportType: type,
+        reason: reason.trim(),
+        note: note.trim(),
+        periods,
+      });
+      setPeriods([]);
+      setReason('');
+      setNote('');
+      Alert.alert('届出を受け付けました', '学校へ届出を送信しました。', [
+        { text: '履歴を見る', onPress: () => router.replace('/history') },
+      ]);
+    } catch (submitError) {
+      setError(
+        submitError instanceof Error ? submitError.message : '届出を送信できませんでした。',
+      );
+    }
   }
 
   return (
@@ -53,33 +99,36 @@ export default function ReportScreen() {
         </Text>
       </View>
 
-      {submitted ? (
-        <Card style={{ backgroundColor: theme.successSoft, borderColor: theme.success }}>
-          <View style={styles.successRow}>
-            <View style={[styles.successIcon, { backgroundColor: theme.success }]}>
-              <Text style={styles.successIconText}>✓</Text>
-            </View>
-            <View style={styles.successBody}>
-              <Text style={[styles.successTitle, { color: theme.success }]}>届出を受け付けました</Text>
-              <Text style={[styles.successCaption, { color: theme.textSecondary }]}>
-                現在は動作確認用です。API接続後に学校へ送信されます。
-              </Text>
-            </View>
-          </View>
+      {!enrollment ? (
+        <Card style={{ backgroundColor: theme.warningSoft }}>
+          <Text style={[styles.errorText, { color: theme.warning }]}>
+            有効な訓練情報がないため、届出を提出できません。
+          </Text>
         </Card>
       ) : null}
 
       <View style={styles.field}>
         <Text style={[styles.label, { color: theme.text }]}>日付</Text>
-        <Card>
-          <View style={styles.dateRow}>
-            <View style={[styles.calendarMark, { backgroundColor: theme.primarySoft }]}>
-              <Text style={[styles.calendarMarkText, { color: theme.primary }]}>日</Text>
-            </View>
-            <Text style={[styles.dateText, { color: theme.text }]}>{dateLabel}</Text>
-            <Text style={[styles.chevron, { color: theme.textSecondary }]}>›</Text>
-          </View>
-        </Card>
+        <TextInput
+          value={attendanceDate}
+          onChangeText={(value) => {
+            setAttendanceDate(value);
+            setError(null);
+          }}
+          placeholder="YYYY-MM-DD"
+          placeholderTextColor={theme.textSecondary}
+          autoCapitalize="none"
+          maxLength={10}
+          style={[
+            styles.input,
+            {
+              color: theme.text,
+              backgroundColor: theme.backgroundElement,
+              borderColor: theme.border,
+            },
+          ]}
+        />
+        <Text style={[styles.helper, { color: theme.textSecondary }]}>{dateRange}</Text>
       </View>
 
       <View style={styles.field}>
@@ -92,7 +141,7 @@ export default function ReportScreen() {
                 key={item}
                 onPress={() => {
                   setType(item);
-                  setSubmitted(false);
+                  setError(null);
                 }}
                 style={({ pressed }) => [
                   styles.typeButton,
@@ -151,7 +200,14 @@ export default function ReportScreen() {
             })}
           </View>
           <Text style={[styles.preview, { color: theme.textSecondary }]}>
-            欠席換算の目安：{periods.length === 0 ? '—' : periods.length <= 3 ? '0.5日' : '1.0日'}
+            欠席換算の目安：
+            {type === 'public_absence'
+              ? '0日'
+              : periods.length === 0
+                ? '—'
+                : periods.length <= 3
+                  ? '0.5日'
+                  : '1.0日'}
           </Text>
         </Card>
       </View>
@@ -162,7 +218,7 @@ export default function ReportScreen() {
           value={reason}
           onChangeText={(value) => {
             setReason(value);
-            setSubmitted(false);
+            setError(null);
           }}
           placeholder="例：体調不良のため"
           placeholderTextColor={theme.textSecondary}
@@ -202,14 +258,25 @@ export default function ReportScreen() {
         />
       </View>
 
+      {error ? (
+        <View style={[styles.errorBox, { backgroundColor: theme.warningSoft }]}>
+          <Text style={[styles.errorText, { color: theme.warning }]}>{error}</Text>
+        </View>
+      ) : null}
+
       <Pressable
+        disabled={busy || !enrollment}
         onPress={submit}
         style={({ pressed }) => [
           styles.submitButton,
-          { backgroundColor: theme.primary },
-          pressed && styles.pressed,
+          { backgroundColor: enrollment ? theme.primary : theme.textSecondary },
+          (pressed || busy || !enrollment) && styles.pressed,
         ]}>
-        <Text style={styles.submitText}>この内容で届け出る</Text>
+        {busy ? (
+          <ActivityIndicator color="#FFFFFF" />
+        ) : (
+          <Text style={styles.submitText}>この内容で届け出る</Text>
+        )}
       </Pressable>
       <Text style={[styles.disclaimer, { color: theme.textSecondary }]}>
         提出後の変更・取消は管理者へ連絡してください
@@ -219,66 +286,21 @@ export default function ReportScreen() {
 }
 
 const styles = StyleSheet.create({
-  header: {
-    gap: Spacing.one,
-    marginBottom: Spacing.one,
-  },
-  title: {
-    fontSize: 28,
-    lineHeight: 38,
-    fontWeight: '800',
-    letterSpacing: -0.6,
-  },
-  subtitle: {
-    fontSize: 12,
-    lineHeight: 18,
-  },
-  field: {
-    gap: Spacing.two,
-  },
-  labelRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  label: {
-    fontSize: 14,
-    fontWeight: '800',
-  },
-  helper: {
-    fontSize: 11,
-    fontWeight: '600',
-  },
-  dateRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.three,
-  },
-  calendarMark: {
-    width: 38,
-    height: 38,
-    borderRadius: 12,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  calendarMarkText: {
-    fontSize: 14,
-    fontWeight: '900',
-  },
-  dateText: {
-    flex: 1,
+  header: { gap: Spacing.one, marginBottom: Spacing.one },
+  title: { fontSize: 28, lineHeight: 38, fontWeight: '800', letterSpacing: -0.6 },
+  subtitle: { fontSize: 12, lineHeight: 18 },
+  field: { gap: Spacing.two },
+  labelRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  label: { fontSize: 14, fontWeight: '800' },
+  helper: { fontSize: 10, lineHeight: 16, fontWeight: '600' },
+  input: {
+    minHeight: 54,
+    borderWidth: 1,
+    borderRadius: 16,
+    paddingHorizontal: Spacing.four,
     fontSize: 15,
-    fontWeight: '700',
   },
-  chevron: {
-    fontSize: 26,
-    fontWeight: '300',
-  },
-  typeGrid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: Spacing.two,
-  },
+  typeGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two },
   typeButton: {
     width: '48%',
     flexGrow: 1,
@@ -287,14 +309,8 @@ const styles = StyleSheet.create({
     paddingVertical: Spacing.three,
     alignItems: 'center',
   },
-  typeText: {
-    fontSize: 14,
-    fontWeight: '800',
-  },
-  periodGrid: {
-    flexDirection: 'row',
-    gap: Spacing.two,
-  },
+  typeText: { fontSize: 14, fontWeight: '800' },
+  periodGrid: { flexDirection: 'row', gap: Spacing.two },
   periodButton: {
     flex: 1,
     aspectRatio: 0.82,
@@ -303,80 +319,24 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  periodNumber: {
-    fontSize: 18,
-    fontWeight: '800',
-  },
-  periodUnit: {
-    fontSize: 9,
-    fontWeight: '700',
-  },
-  preview: {
-    textAlign: 'right',
-    fontSize: 11,
-    fontWeight: '600',
-    marginTop: Spacing.three,
-  },
-  input: {
-    minHeight: 54,
-    borderWidth: 1,
-    borderRadius: 16,
-    paddingHorizontal: Spacing.four,
-    paddingVertical: Spacing.three,
-    fontSize: 15,
-  },
+  periodNumber: { fontSize: 18, fontWeight: '800' },
+  periodUnit: { fontSize: 9, fontWeight: '700' },
+  preview: { textAlign: 'right', fontSize: 11, fontWeight: '600', marginTop: Spacing.three },
   noteInput: {
-    minHeight: 100,
+    minHeight: 112,
+    paddingTop: Spacing.four,
     textAlignVertical: 'top',
   },
+  errorBox: { borderRadius: 14, padding: Spacing.three },
+  errorText: { fontSize: 12, lineHeight: 18, fontWeight: '700' },
   submitButton: {
-    minHeight: 56,
+    minHeight: 58,
     borderRadius: 18,
     alignItems: 'center',
     justifyContent: 'center',
-    marginTop: Spacing.two,
+    marginTop: Spacing.one,
   },
-  submitText: {
-    color: '#FFFFFF',
-    fontSize: 15,
-    fontWeight: '800',
-  },
-  disclaimer: {
-    textAlign: 'center',
-    fontSize: 11,
-    lineHeight: 17,
-    marginTop: -Spacing.two,
-  },
-  successRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.three,
-  },
-  successIcon: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  successIconText: {
-    color: '#FFFFFF',
-    fontSize: 18,
-    fontWeight: '900',
-  },
-  successBody: {
-    flex: 1,
-    gap: 3,
-  },
-  successTitle: {
-    fontSize: 14,
-    fontWeight: '800',
-  },
-  successCaption: {
-    fontSize: 11,
-    lineHeight: 16,
-  },
-  pressed: {
-    opacity: 0.72,
-  },
+  submitText: { color: '#FFFFFF', fontSize: 15, fontWeight: '900' },
+  disclaimer: { textAlign: 'center', fontSize: 10, marginTop: -Spacing.two },
+  pressed: { opacity: 0.65 },
 });

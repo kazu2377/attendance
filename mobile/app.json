@@ -9,16 +9,15 @@
     "userInterfaceStyle": "automatic",
     "primaryColor": "#2864DC",
     "ios": {
-      "icon": "./assets/expo.icon",
+      "icon": "./assets/images/icon.png",
       "supportsTablet": true,
       "bundleIdentifier": "jp.attend.mobile"
     },
     "android": {
       "package": "jp.attend.mobile",
       "adaptiveIcon": {
-        "backgroundColor": "#E9F0FF",
+        "backgroundColor": "#2864DC",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
-        "backgroundImage": "./assets/images/android-icon-background.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false
@@ -34,9 +33,10 @@
         {
           "backgroundColor": "#2864DC",
           "image": "./assets/images/splash-icon.png",
-          "imageWidth": 76
+          "imageWidth": 160
         }
-      ]
+      ],
+      "expo-secure-store"
     ],
     "experiments": {
       "typedRoutes": true,

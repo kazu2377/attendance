@@ -25,6 +25,7 @@
   },
   "scripts": {
     "dev": "next dev",
+    "dev:mobile-api": "next dev --hostname 0.0.0.0",
     "mobile": "npm --prefix mobile start",
     "mobile:ios": "npm --prefix mobile run ios",
     "mobile:android": "npm --prefix mobile run android",

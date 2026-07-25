@@ -1,8 +1,9 @@
-import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
+import Constants from 'expo-constants';
+import { ActivityIndicator, Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Card, Divider, MobileScreen } from '@/components/mobile-screen';
 import { Spacing } from '@/constants/theme';
-import { student } from '@/data/mock-attendance';
+import { useAuth } from '@/context/auth-context';
 import { useTheme } from '@/hooks/use-theme';
 
 type SettingRowProps = {
@@ -29,8 +30,25 @@ function SettingRow({ label, value, onPress }: SettingRowProps) {
   );
 }
 
+function formatPeriod(startDate?: string, endDate?: string) {
+  if (!startDate || !endDate) return '未登録';
+  return `${startDate.replaceAll('-', '/')} 〜 ${endDate.replaceAll('-', '/')}`;
+}
+
 export default function ProfileScreen() {
   const theme = useTheme();
+  const { dashboard, logout, refresh, busy } = useAuth();
+  const user = dashboard?.user;
+  const enrollment = dashboard?.enrollment;
+
+  if (!user) return null;
+
+  function confirmLogout() {
+    Alert.alert('ログアウトしますか？', '次回はIDとパスワードの入力が必要です。', [
+      { text: 'キャンセル', style: 'cancel' },
+      { text: 'ログアウト', style: 'destructive', onPress: () => void logout() },
+    ]);
+  }
 
   return (
     <MobileScreen>
@@ -41,11 +59,11 @@ export default function ProfileScreen() {
       <Card>
         <View style={styles.profileRow}>
           <View style={[styles.avatar, { backgroundColor: theme.primary }]}>
-            <Text style={styles.avatarText}>山</Text>
+            <Text style={styles.avatarText}>{user.displayName.slice(0, 1)}</Text>
           </View>
           <View style={styles.profileBody}>
-            <Text style={[styles.profileName, { color: theme.text }]}>{student.displayName}</Text>
-            <Text style={[styles.profileId, { color: theme.textSecondary }]}>{student.loginId}</Text>
+            <Text style={[styles.profileName, { color: theme.text }]}>{user.displayName}</Text>
+            <Text style={[styles.profileId, { color: theme.textSecondary }]}>{user.loginId}</Text>
           </View>
           <View style={[styles.studentBadge, { backgroundColor: theme.primarySoft }]}>
             <Text style={[styles.studentBadgeText, { color: theme.primary }]}>受講生</Text>
@@ -56,111 +74,79 @@ export default function ProfileScreen() {
       <View style={styles.section}>
         <Text style={[styles.sectionTitle, { color: theme.textSecondary }]}>訓練情報</Text>
         <Card style={styles.settingCard}>
-          <SettingRow label="コース" value={student.courseName} />
+          <SettingRow label="コース" value={enrollment?.courseName ?? '未登録'} />
           <Divider />
-          <SettingRow label="訓練期間" value={student.period} />
+          <SettingRow
+            label="訓練期間"
+            value={formatPeriod(enrollment?.startDate, enrollment?.endDate)}
+          />
+          <Divider />
+          <SettingRow
+            label="欠席上限"
+            value={enrollment ? `${enrollment.absenceLimitDays}日` : '未登録'}
+          />
         </Card>
       </View>
 
       <View style={styles.section}>
-        <Text style={[styles.sectionTitle, { color: theme.textSecondary }]}>設定</Text>
+        <Text style={[styles.sectionTitle, { color: theme.textSecondary }]}>アプリ</Text>
         <Card style={styles.settingCard}>
           <SettingRow
-            label="通知設定"
-            value="オン"
-            onPress={() => Alert.alert('通知設定', '通知設定画面は次の段階で追加します。')}
-          />
-          <Divider />
-          <SettingRow
-            label="パスワード変更"
-            onPress={() =>
-              Alert.alert('パスワード変更', 'API接続と一緒に実装する予定です。')
-            }
+            label="出席情報を更新"
+            value={busy ? '更新中' : undefined}
+            onPress={() => void refresh()}
           />
           <Divider />
           <SettingRow
             label="利用規約・プライバシー"
-            onPress={() => Alert.alert('準備中', '公開前に文書を設定します。')}
+            onPress={() =>
+              Alert.alert('利用規約・プライバシー', '公開前に学校指定の文書を設定します。')
+            }
           />
         </Card>
       </View>
 
       <Pressable
-        onPress={() => Alert.alert('ログアウト', '動作確認版のためログイン状態は固定です。')}
+        disabled={busy}
+        onPress={confirmLogout}
         style={({ pressed }) => [
           styles.logoutButton,
           { backgroundColor: theme.backgroundElement, borderColor: theme.border },
-          pressed && styles.pressed,
+          (pressed || busy) && styles.pressed,
         ]}>
-        <Text style={[styles.logoutText, { color: theme.danger }]}>ログアウト</Text>
+        {busy ? (
+          <ActivityIndicator color={theme.danger} />
+        ) : (
+          <Text style={[styles.logoutText, { color: theme.danger }]}>ログアウト</Text>
+        )}
       </Pressable>
 
-      <Text style={[styles.version, { color: theme.textSecondary }]}>Attend Mobile v0.1.0</Text>
+      <Text style={[styles.version, { color: theme.textSecondary }]}>
+        Attend Mobile v{Constants.expoConfig?.version ?? '0.1.0'}
+      </Text>
     </MobileScreen>
   );
 }
 
 const styles = StyleSheet.create({
-  header: {
-    marginBottom: Spacing.one,
-  },
-  title: {
-    fontSize: 28,
-    lineHeight: 38,
-    fontWeight: '800',
-    letterSpacing: -0.6,
-  },
-  profileRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.three,
-  },
-  avatar: {
-    width: 54,
-    height: 54,
-    borderRadius: 18,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  avatarText: {
-    color: '#FFFFFF',
-    fontSize: 21,
-    fontWeight: '800',
-  },
-  profileBody: {
-    flex: 1,
-    gap: 3,
-  },
-  profileName: {
-    fontSize: 18,
-    fontWeight: '800',
-  },
-  profileId: {
-    fontSize: 11,
-    fontWeight: '600',
-  },
-  studentBadge: {
-    borderRadius: 999,
-    paddingHorizontal: Spacing.three,
-    paddingVertical: 7,
-  },
-  studentBadgeText: {
-    fontSize: 10,
-    fontWeight: '800',
-  },
-  section: {
-    gap: Spacing.two,
-  },
+  header: { marginBottom: Spacing.one },
+  title: { fontSize: 28, lineHeight: 38, fontWeight: '800', letterSpacing: -0.6 },
+  profileRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three },
+  avatar: { width: 54, height: 54, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
+  avatarText: { color: '#FFFFFF', fontSize: 21, fontWeight: '800' },
+  profileBody: { flex: 1, gap: 3 },
+  profileName: { fontSize: 18, fontWeight: '800' },
+  profileId: { fontSize: 11, fontWeight: '600' },
+  studentBadge: { borderRadius: 999, paddingHorizontal: Spacing.three, paddingVertical: 7 },
+  studentBadgeText: { fontSize: 10, fontWeight: '800' },
+  section: { gap: Spacing.two },
   sectionTitle: {
     fontSize: 11,
     fontWeight: '800',
     letterSpacing: 0.6,
     marginLeft: Spacing.one,
   },
-  settingCard: {
-    padding: 0,
-    overflow: 'hidden',
-  },
+  settingCard: { padding: 0, overflow: 'hidden' },
   settingRow: {
     minHeight: 58,
     flexDirection: 'row',
@@ -169,10 +155,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.four,
     gap: Spacing.three,
   },
-  settingLabel: {
-    fontSize: 13,
-    fontWeight: '700',
-  },
+  settingLabel: { fontSize: 13, fontWeight: '700' },
   settingRight: {
     flex: 1,
     flexDirection: 'row',
@@ -180,16 +163,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: Spacing.two,
   },
-  settingValue: {
-    textAlign: 'right',
-    fontSize: 11,
-    lineHeight: 16,
-    fontWeight: '600',
-  },
-  chevron: {
-    fontSize: 24,
-    fontWeight: '300',
-  },
+  settingValue: { textAlign: 'right', fontSize: 11, lineHeight: 16, fontWeight: '600' },
+  chevron: { fontSize: 24, fontWeight: '300' },
   logoutButton: {
     minHeight: 54,
     borderRadius: 18,
@@ -198,16 +173,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     marginTop: Spacing.two,
   },
-  logoutText: {
-    fontSize: 14,
-    fontWeight: '800',
-  },
-  version: {
-    textAlign: 'center',
-    fontSize: 10,
-    marginTop: -Spacing.one,
-  },
-  pressed: {
-    opacity: 0.65,
-  },
+  logoutText: { fontSize: 14, fontWeight: '800' },
+  version: { textAlign: 'center', fontSize: 10, marginTop: -Spacing.one },
+  pressed: { opacity: 0.65 },
 });

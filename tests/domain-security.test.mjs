@@ -97,6 +97,10 @@ test("anonymous users cannot read or mutate protected APIs", async () => {
     ["/api/dashboard", { method: "GET" }],
     ["/api/reports", { method: "POST", body: "{}" }],
     ["/api/auth/password", { method: "POST", body: "{}" }],
+    ["/api/mobile/dashboard", { method: "GET" }],
+    ["/api/mobile/reports", { method: "POST", body: "{}" }],
+    ["/api/mobile/auth/password", { method: "POST", body: "{}" }],
+    ["/api/mobile/auth/logout", { method: "POST", body: "{}" }],
     ["/api/admin/reports/actions", { method: "POST", body: "{}" }],
     ["/api/admin/students", { method: "POST", body: "{}" }],
     ["/api/admin/users", { method: "POST", body: "{}" }],
@@ -235,8 +239,13 @@ test("SQL summary keeps daily deduplication, judged ceiling, and actual withdraw
 });
 
 test("student ownership is derived from the session, never from request input", async () => {
-  const [reportsRoute, studentDashboard, reportRpc] = await Promise.all([
+  const [reportsRoute, mobileReportsRoute, studentDashboard, reportRpc] =
+    await Promise.all([
     readFile(new URL("../app/api/reports/route.ts", import.meta.url), "utf8"),
+    readFile(
+      new URL("../app/api/mobile/reports/route.ts", import.meta.url),
+      "utf8",
+    ),
     readFile(new URL("../lib/dashboard/student.ts", import.meta.url), "utf8"),
     readFile(
       new URL(
@@ -245,10 +254,12 @@ test("student ownership is derived from the session, never from request input", 
       ),
       "utf8",
     ),
-  ]);
+    ]);
 
   assert.match(reportsRoute, /p_user_id:\s*user\.id/);
   assert.doesNotMatch(reportsRoute, /p_user_id:\s*body\./);
+  assert.match(mobileReportsRoute, /p_user_id:\s*user\.id/);
+  assert.doesNotMatch(mobileReportsRoute, /p_user_id:\s*body\./);
   assert.match(
     studentDashboard,
     /from\("training_enrollments"\)[\s\S]*\.eq\("user_id", user\.id\)/,
@@ -265,6 +276,42 @@ test("student ownership is derived from the session, never from request input", 
     reportRpc,
     /reports\.user_id = p_user_id[\s\S]*reports\.attendance_date = p_attendance_date/i,
   );
+});
+
+test("mobile APIs require bearer sessions and never fall back to browser cookies", async () => {
+  const [session, dashboardRoute, reportsRoute, passwordRoute, logoutRoute] =
+    await Promise.all([
+      readFile(new URL("../lib/auth/session.ts", import.meta.url), "utf8"),
+      readFile(
+        new URL("../app/api/mobile/dashboard/route.ts", import.meta.url),
+        "utf8",
+      ),
+      readFile(
+        new URL("../app/api/mobile/reports/route.ts", import.meta.url),
+        "utf8",
+      ),
+      readFile(
+        new URL("../app/api/mobile/auth/password/route.ts", import.meta.url),
+        "utf8",
+      ),
+      readFile(
+        new URL("../app/api/mobile/auth/logout/route.ts", import.meta.url),
+        "utf8",
+      ),
+    ]);
+
+  assert.match(session, /\^Bearer \(\[A-Za-z0-9_-\]\{43\}\)\$/);
+  assert.match(session, /getMobileSessionUser[\s\S]*getSessionUserFromToken/);
+
+  for (const route of [
+    dashboardRoute,
+    reportsRoute,
+    passwordRoute,
+    logoutRoute,
+  ]) {
+    assert.match(route, /getMobileSessionUser/);
+    assert.doesNotMatch(route, /\bgetSessionUser\(request\)/);
+  }
 });
 
 test("privileged RPCs enforce active-admin checks, auditing, and service-only execution", async () => {

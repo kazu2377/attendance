@@ -1,24 +1,54 @@
-import { DarkTheme, DefaultTheme, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import { useColorScheme } from 'react-native';
 
 import AppTabs from '@/components/app-tabs';
+import { AuthProvider, useAuth } from '@/context/auth-context';
+import {
+  ConnectionErrorScreen,
+  LoadingScreen,
+  LoginScreen,
+  PasswordChangeScreen,
+} from '@/screens/auth-screens';
 
-SplashScreen.preventAutoHideAsync();
+void SplashScreen.preventAutoHideAsync();
 
-export default function TabLayout() {
+function AppGate() {
+  const { status } = useAuth();
   const colorScheme = useColorScheme();
 
   useEffect(() => {
-    SplashScreen.hideAsync();
-  }, []);
+    if (status !== 'loading') {
+      void SplashScreen.hideAsync();
+    }
+  }, [status]);
+
+  if (status === 'loading') {
+    return <LoadingScreen />;
+  }
+  if (status === 'signedOut') {
+    return <LoginScreen />;
+  }
+  if (status === 'passwordChangeRequired') {
+    return <PasswordChangeScreen />;
+  }
+  if (status === 'connectionError') {
+    return <ConnectionErrorScreen />;
+  }
 
   return (
-    <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
+    <>
       <StatusBar style={colorScheme === 'dark' ? 'light' : 'dark'} />
       <AppTabs />
-    </ThemeProvider>
+    </>
+  );
+}
+
+export default function RootLayout() {
+  return (
+    <AuthProvider>
+      <AppGate />
+    </AuthProvider>
   );
 }

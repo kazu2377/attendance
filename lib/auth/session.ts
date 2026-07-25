@@ -213,12 +213,26 @@ export async function getSessionUser(request: Request) {
   return getSessionUserFromToken(getCookie(request, SESSION_COOKIE_NAME));
 }
 
+export function getBearerToken(request: Request) {
+  const authorization = request.headers.get("authorization");
+  const match = authorization?.match(/^Bearer ([A-Za-z0-9_-]{43})$/);
+  return match?.[1] ?? null;
+}
+
+export async function getMobileSessionUser(request: Request) {
+  return getSessionUserFromToken(getBearerToken(request));
+}
+
 export async function revokeSession(request: Request) {
   const token = getCookie(request, SESSION_COOKIE_NAME);
   if (!token) {
     return;
   }
 
+  await revokeSessionToken(token);
+}
+
+export async function revokeSessionToken(token: string) {
   const tokenHash = await sha256(token);
   await getSupabaseServerClient()
     .from("app_sessions")
